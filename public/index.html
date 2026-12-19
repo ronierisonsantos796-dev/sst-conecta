@@ -196,6 +196,19 @@ body{background:var(--bg)}
 @media(max-width:760px){.trend-month>small{font-size:9px}.trend-unit b{font-size:9px}.trend-chart{gap:3px}.trend-pair{gap:2px}.analytics-report .two-col{grid-template-columns:1fr}.analytics-report .stats{gap:8px}}
 @media print{.trend-chart{gap:4px}.trend-legend{font-size:9px}.trend-month>small{font-size:9px}.trend-pair{height:122px}.trend-key{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .trend-chart{grid-template-columns:repeat(6,minmax(43px,1fr));overflow-x:auto}
+
+/* Recibo temporário do canal · não contém texto do relato. */
+.undo-banner{position:fixed;bottom:24px;left:calc(248px + 18px);z-index:19;width:min(450px,calc(100vw - 285px));max-height:min(275px,40vh);display:grid;gap:7px;overflow:auto;padding:0;filter:drop-shadow(0 7px 19px #123c2720)}
+.undo-row{background:#fff;border:1px solid #d3e5d9;border-left:4px solid #1b7845;border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 13px}
+.undo-row strong{display:block;font-size:13px;color:#17633a}.undo-row small{display:block;font-size:11px;color:var(--muted);margin-top:3px}.undo-row small span{font-variant-numeric:tabular-nums;font-weight:700}
+.undo-row button{min-height:44px;background:#e6f4e9;border:1px solid #c8e2d0;border-radius:9px;color:#176b3d;font-size:12px;font-weight:700;padding:9px 12px;white-space:nowrap}
+.undo-row button:disabled{opacity:.65;cursor:wait}
+@media(max-width:1050px){.undo-banner{left:calc(215px + 15px);width:min(430px,calc(100vw - 245px))}}
+@media(max-width:760px){.undo-banner{left:12px;right:12px;bottom:calc(var(--mobile-bar) + 70px);width:auto;max-height:min(220px,33vh)}.undo-row{padding:10px}.undo-row button{padding:8px 9px}}
+@media print{.undo-banner{display:none!important}}
+
+.undo-banner[hidden]{display:none!important}
+.table-actions{flex-wrap:wrap}
 </style></head>
 <body><div id="offline-banner" class="offline-banner" role="status" hidden>Sem internet · registros compartilhados indisponíveis.</div>
 <section id="intro" class="intro-screen" hidden aria-label="Abertura animada SST Conecta">
@@ -227,7 +240,7 @@ body{background:var(--bg)}
 <footer>SST Conecta · Utilize apenas dados fictícios</footer>
 </main><button id="mobile-overlay" class="mobile-overlay" type="button" aria-label="Fechar menu" hidden></button><nav id="mobile-nav" class="mobile-nav" aria-label="Atalhos de navegação"></nav></div>
 <dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title"></h2><button class="icon-button" id="close-dialog" aria-label="Fechar">×</button></div><div id="dialog-body"></div></dialog>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"></div><section id="undo-banner" class="undo-banner" aria-label="Desfazer alterações recentes" hidden></section>
 <button id="chat-launch" class="chat-launch" hidden aria-label="Abrir SST Assistente"><span class="avatar-mascot launch-mascot" aria-hidden="true"></span> <span class="chat-launch-name">SST Assistente</span></button>
 <section id="chat" class="chat-panel" hidden aria-label="SST Assistente"><div class="chat-head"><div class="chat-mark avatar-mascot" role="img" aria-label="Mascote cartoon de técnico em SST"></div><div class="chat-identity"><strong>SST Assistente</strong><span>Técnico virtual de SST</span><small id="chat-mode">Biblioteca de NRs</small></div><button id="close-chat" aria-label="Fechar chat">×</button></div><div class="chat-settings"><button id="chat-clear">Limpar histórico</button><button id="chat-toggle-ai">Configurar IA</button></div><div id="chat-messages" role="log" aria-live="polite"></div><div id="chat-suggestions" class="suggestions"><button data-q="O que é a NR-1?">NR-1 · GRO e PGR</button><button data-q="Qual NR fala sobre EPI?">NR-6 · EPI</button><button data-q="Qual NR fala de ergonomia?">NR-17 · Ergonomia</button></div><form id="chat-form"><input name="question" maxlength="1500" required placeholder="Digite uma dúvida sobre as NRs..." aria-label="Pergunta sobre NRs"><button class="primary" aria-label="Enviar">➤</button></form><div class="chat-warning">Assistente educacional, não é um profissional humano. Confirme a norma vigente. Não envie dados de colaboradores.</div></section>
 <script>window.sstReady=false;function showStartupError(){if(window.sstReady)return;const el=document.getElementById('load-message');if(el){el.hidden=false;el.classList.add('boot-error');el.textContent='Não foi possível iniciar o SST Conecta. Atualize a página (Ctrl + F5).';}const l=document.getElementById('login'),a=document.getElementById('app');if(l)l.hidden=false;if(a)a.hidden=true;}window.addEventListener('error',showStartupError);window.addEventListener('load',()=>{if(!window.sstReady)showStartupError()});</script>
@@ -1618,13 +1631,25 @@ module.exports = QRCode;
 let sharedMode=false,sharedCode='',sharedBusy=false,sharedTimer=null,sharedError='';
 function emptyData(){return {...Object.fromEntries(GROUPS.map(g=>[g,[]])),history:[]}}
 function normalizeData(v){return {...Object.fromEntries([...GROUPS,'history'].map(g=>[g,Array.isArray(v?.[g])?v[g]:[]])),...(v?.metrics?{metrics:v.metrics}:{})}}
-async function sharedRequest(operation,changes=[]){
- const r=await fetch('/.netlify/functions/registros',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({operation,role:user?.role,code:sharedCode,changes}),signal:AbortSignal.timeout(20000)});
+async function sharedCall(operation,payload={}){
+ const r=await fetch('/.netlify/functions/registros',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({operation,role:user?.role,code:sharedCode,...payload}),signal:AbortSignal.timeout(20000)});
  let resp;try{resp=await r.json()}catch{throw Error('Servidor compartilhado indisponível. Publique o projeto completo na Netlify.')}
- if(!r.ok)throw Error(resp.error||'Não foi possível sincronizar.');return normalizeData(resp.data)
+ if(!r.ok)throw Object.assign(Error(resp.error||'Não foi possível sincronizar.'),{status:r.status});return resp;
 }
+async function sharedRequest(operation,changes=[]){return normalizeData((await sharedCall(operation,{changes})).data)}
 function buildChanges(before,after){const result=[];for(const g of [...GROUPS,'history']){const a=before[g]||[],b=after[g]||[];if(a.some(v=>!b.some(x=>x.id===v.id)))throw Error('Não é permitido apagar registros compartilhados.');for(const v of b){const old=a.find(x=>x.id===v.id);if(!old)result.push({group:g,value:v});else if(JSON.stringify(old)!==JSON.stringify(v))result.push({group:g,value:v,before:old})}}return result}
-async function persistShared(mutator){if(sharedBusy){notify('Aguarde a sincronização atual.');return false}sharedBusy=true;const before=cloneValue(data);try{mutator();const changes=buildChanges(before,data);if(!changes.length)return true;data=await sharedRequest('commit',changes);sharedError='';return true}catch(err){data=before;notify(err.message||'Não foi possível salvar no servidor. O registro não foi confirmado.');return false}finally{sharedBusy=false}}
+async function persistShared(mutator,track=true){
+ if(sharedBusy||undoBusy){notify('Aguarde a sincronização atual.');return false}
+ sharedBusy=true;const before=cloneValue(data);
+ try{
+  mutator();const changes=buildChanges(before,data);if(!changes.length)return true;
+  if(track){
+   const id=uid(),undoToken=makeUndoToken(),start=Date.now(),resp=await sharedCall('record-change',{changes,id,undoToken});
+   data=normalizeData(resp.data);rememberSharedRevision(resp,id,undoToken,start,revisionLabel(changes));
+  }else data=await sharedRequest('commit',changes);
+  sharedError='';return true;
+ }catch(err){data=before;notify(err.message||'Não foi possível salvar no servidor. O registro não foi confirmado.');return false}finally{sharedBusy=false}
+}
 async function refreshShared(){if(!sharedMode||sharedBusy||!user||document.hidden||dialog.open)return;sharedBusy=true;try{const next=await sharedRequest('read');if(JSON.stringify(next)!==JSON.stringify(data)){data=next;render()}sharedError='';const b=$('#sync-state');if(b)b.textContent='Sincronizado · dados compartilhados'}catch(e){sharedError=e.message;const b=$('#sync-state');if(b)b.textContent='Sem sincronização · tente novamente'}finally{sharedBusy=false}}
 function beginSync(){stopSync();if(sharedMode)sharedTimer=setInterval(refreshShared,6000)}
 function stopSync(){if(sharedTimer)clearInterval(sharedTimer);sharedTimer=null}
@@ -1679,10 +1704,15 @@ function allowed(p){if(!user)return false;if(isSST())return navs.some(n=>n[0]===
 function canWrite(g){return isSST()&&GROUPS.includes(g)||(isRH()&&['wellbeing','psych','surveys','confidential'].includes(g))||(user?.role==='Colaborador'&&['risks','incidents','wellbeing','psych','surveys','confidential'].includes(g))}
 const canReadChannel=()=>isSST()||isRH();
 function notify(msg){clearTimeout(toastTimer);$('#toast').textContent=msg;$('#toast').style.display='block';toastTimer=setTimeout(()=>$('#toast').style.display='none',4000)}
-async function persist(mutator){if(sharedMode)return await persistShared(mutator);const before=cloneValue(data);try{mutator();localStorage.setItem(KEY,JSON.stringify(data));return true}catch{data=before;notify('Não foi possível guardar os dados. Libere espaço ou use uma fotografia menor.');return false}}
-function setProfile(u){user=u;gameState=null;executiveResult=null;executiveError='';$('#chat').hidden=true;if(u){if(!sharedMode){data=normalizeData(load(KEY,emptyData()));if(isCEO())data={...emptyData(),confidential:data.confidential,metrics:reportMetrics(data,new Date(),'strategic')}}if(sharedMode)chatHistory=[];aiEnabled=sharedMode&&u.role!=='Colaborador';aiCode=aiEnabled?sharedCode:'';$('#app').hidden=false;$('#chat-launch').hidden=isCEO();$('#user-name').textContent=u.name;$('#user-role').textContent=u.role;$('#avatar').textContent=u.name.slice(0,1).toUpperCase();go(isCEO()?'reports':'dashboard');$('#login').hidden=true;$('#sync-state').textContent=sharedMode?'Sincronizado · dados compartilhados':'Dados locais · apenas neste navegador'}else{setMobileMenu(false);stopSync();sharedMode=false;sharedCode='';data=normalizeData(load(KEY,emptyData()));$('#app').hidden=true;$('#login').hidden=false;$('#chat').hidden=true;$('#chat-launch').hidden=true;aiCode='';aiEnabled=false;$('#login-form').querySelector('[name=access]').value='';updateLoginMode()}}
+async function persist(mutator,track=true){
+ if(sharedMode)return await persistShared(mutator,track);
+ const before=cloneValue(data);
+ try{mutator();const delta=localDelta(before,data);localStorage.setItem(KEY,JSON.stringify(data));if(track&&delta.length)rememberLocalRevision(delta);return true}
+ catch(e){data=before;notify(e.message||'Não foi possível guardar os dados. Libere espaço ou use uma fotografia menor.');return false}
+}
+function setProfile(u){if(user&&u&&user.role!==u.role)clearUndoReceipts();user=u;gameState=null;executiveResult=null;executiveError='';$('#chat').hidden=true;if(u){if(!sharedMode){data=normalizeData(load(KEY,emptyData()));if(isCEO())data={...emptyData(),confidential:data.confidential,metrics:reportMetrics(data,new Date(),'strategic')}}if(sharedMode)chatHistory=[];aiEnabled=sharedMode&&u.role!=='Colaborador';aiCode=aiEnabled?sharedCode:'';$('#app').hidden=false;$('#chat-launch').hidden=isCEO();$('#user-name').textContent=u.name;$('#user-role').textContent=u.role;$('#avatar').textContent=u.name.slice(0,1).toUpperCase();go(isCEO()?'reports':'dashboard');$('#login').hidden=true;$('#sync-state').textContent=sharedMode?'Sincronizado · dados compartilhados':'Dados locais · apenas neste navegador';renderUndoNotice()}else{clearUndoReceipts();setMobileMenu(false);stopSync();sharedMode=false;sharedCode='';data=normalizeData(load(KEY,emptyData()));$('#app').hidden=true;$('#login').hidden=false;$('#chat').hidden=true;$('#chat-launch').hidden=true;aiCode='';aiEnabled=false;$('#login-form').querySelector('[name=access]').value='';updateLoginMode()}}
 $('#login-form').addEventListener('submit',enterLogin);
-$('#logout').onclick=()=>{if(sharedBusy||aiBusy||executiveBusy){notify('Aguarde o processamento atual.');return}setProfile(null)};
+$('#logout').onclick=()=>{if(sharedBusy||aiBusy||executiveBusy||undoBusy){notify('Aguarde o processamento atual.');return}setProfile(null)};
 let mobileMenuOpen=false;
 function setMobileMenu(open){
  mobileMenuOpen=!!open;
@@ -1707,7 +1737,7 @@ function renderMobileNav(){
 function go(p){if(!allowed(p))p=isCEO()?'reports':'dashboard';page=p;search='';filter='';setMobileMenu(false);render();$('#content').focus({preventScroll:true});window.scrollTo(0,0)}
 function nav(){const label=n=>n[0]==='reports'?(isCEO()?'Relatório estratégico':'Relatório técnico'):n[2]; $('#menu').innerHTML=navs.filter(n=>allowed(n[0])).map(n=>'<button class="nav-btn '+(page===n[0]?'active':'')+'" data-go="'+n[0]+'"><span class="ico">'+n[1]+'</span>'+label(n)+'</button>').join('');$('#breadcrumb').textContent=label(navs.find(n=>n[0]===page)||['','','']);$('#notification-count').textContent=isSST()?alerts().length:0;$('#notifications').hidden=!isSST();renderMobileNav() }
 function pill(x){const green=['Concluído','Conforme','Baixa','Bem','Adequado'],amber=['Aberto','Média','Regular','Atenção'],red=['Alta','Não conforme','Prioritário','Precisa de atenção','Atrasada'];return '<span class="pill '+(green.includes(x)?'green':amber.includes(x)?'amber':red.includes(x)?'red':x==='Em andamento'?'blue':'')+'">'+esc(x||'—')+'</span>'}
-const button=(txt,cmd,attrs='',kind='primary')=>'<button class="'+kind+'" data-cmd="'+cmd+'" '+attrs+'>'+txt+'</button>';
+const button=(txt,cmd,attrs='',kind='primary')=>'<button type="button" class="'+kind+'" data-cmd="'+cmd+'" '+attrs+'>'+txt+'</button>';
 const heading=(title,sub,buttons='')=>'<div class="welcome"><div><h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p></div><div class="actions">'+buttons+'</div></div>';
 const notice=(txt,warn=false)=>'<div class="notice'+(warn?' warn':'')+'">'+txt+'</div>';
 const panel=(title,body,sub='')=>'<section class="panel"><h2>'+title+'</h2>'+(sub?'<p>'+sub+'</p>':'')+body+'</section>';
@@ -1751,12 +1781,12 @@ function groupPage(g){
  if(g==='wellbeing'){
   html+=notice('Use somente dados fictícios. Não informe nomes, diagnósticos ou informações pessoais. Os indicadores são agregados.');
   if(!isManager())return html;
-  return html+panel('Percepções gerais','<div class="progress-rows">'+['Bem','Regular','Precisa de atenção'].map((m,i)=>progress(m,data.wellbeing.filter(x=>x.mood===m).length,data.wellbeing.length,['#18805b','#d6a040','#b73b43'][i])).join('')+'</div>','Total: '+data.wellbeing.length+' avaliações fictícias');
+  return html+panel('Percepções gerais','<div class="progress-rows">'+['Bem','Regular','Precisa de atenção'].map((m,i)=>progress(m,data.wellbeing.filter(x=>x.mood===m).length,data.wellbeing.length,['#18805b','#d6a040','#b73b43'][i])).join('')+'</div>','Total: '+data.wellbeing.length+' avaliações fictícias')+peopleRecordPanel('wellbeing','Gerenciar avaliações fictícias');
  }
  let opts=g==='risks'?STATUSES:['Acidente','Incidente','Quase acidente'];
  html+='<div class="toolbar"><input id="search-list" value="'+esc(search)+'" placeholder="Buscar registros..." aria-label="Buscar registros"><select id="filter-list" aria-label="Filtrar registros"><option value="">Todos os registros</option>'+opts.map(x=>'<option '+(filter===x?'selected':'')+'>'+x+'</option>').join('')+'</select></div>';
  const records=data[g].filter(x=>(!filter||[x.status,x.result,x.type].includes(filter))&&normalizeText(Object.values(x).filter(v=>typeof v==='string'&&v.length<2500).join(' ')).includes(normalizeText(search))).slice().reverse();
- const act=x=>'<div class="table-actions">'+button('Detalhes','detail',idattrs(g,x.id),'secondary')+((isSST()&&(g==='risks'))?button('Status','status',idattrs(g,x.id),'secondary'):'')+'</div>';
+ const act=x=>'<div class="table-actions">'+button('Detalhes','detail',idattrs(g,x.id),'secondary')+((isSST()&&(g==='risks'))?button('Status','status',idattrs(g,x.id),'secondary'):'')+deleteButton(g,x.id)+'</div>';
  let headers,rows;
  if(g==='risks'){headers=['Descrição','Setor','Tipo','Prioridade','Data','Status','Ações'];rows=records.map(x=>[esc(x.description)+(x.photo?' <small>📎</small>':''),esc(x.sector),esc(x.category||'—'),pill(x.priority),esc(dateDisplay(x.date)),pill(x.status),act(x)])}
  if(g==='incidents'){headers=['Descrição','Tipo','Setor','Data','Gravidade','Ações'];rows=records.map(x=>[esc(x.description),esc(x.type),esc(x.sector),esc(dateDisplay(x.occurred||x.date)),pill(x.severity),act(x)])}
@@ -1779,7 +1809,7 @@ function psychPage(){
  h+=panel('Fatores que merecem atenção','<div class="progress-rows">'+agg+'</div>',total?'Percentual de respostas “raramente” ou “nunca” por pergunta. Base: '+total+' questionário(s).':'Sem questionários respondidos. Os indicadores serão atualizados após a primeira resposta.');
  h+=panel('Encaminhamentos demonstrativos','<p>Discuta os resultados agregados, investigue as condições organizacionais e envolva trabalhadores na definição de medidas preventivas. Não use respostas para classificar indivíduos.</p>');
  if(legacy)h+=panel('Percepções por tema','<div class="progress-rows">'+[...new Set(data.psych.map(x=>x.topic))].map(t=>progress(t,data.psych.filter(x=>x.topic===t).length,legacy)).join('')+'</div>','Registros de percepções, sem identificação individual.');
- return h;
+ return h+peopleRecordPanel('psych','Gerenciar percepções fictícias')+peopleRecordPanel('surveys','Gerenciar questionários fictícios');
 }
 function libraryPage(){return heading('Biblioteca de Normas Regulamentadoras','Encontre a norma por número ou assunto, e consulte o texto oficial.',button('Abrir SST Assistente','chat'))+notice('Índice referenciado à lista oficial do MTE. As descrições são resumos temáticos, não a íntegra normativa. Confira revisões e anexos em <a href="'+NORMAS_OFICIAIS+'" target="_blank" rel="noopener">gov.br · Normas Regulamentadoras Vigentes</a>.')+'<div class="toolbar"><input id="nr-search" aria-label="Pesquisar NRs" placeholder="Ex.: NR-6, EPI, ergonomia, CIPA" value="'+esc(search)+'"></div><div id="nr-cards" class="cards3">'+nrCards()+'</div>'}
 function nrCards(){const q=search.trim(),matches=q?lookupNR(q):NRS;const exact=/^(?:nr\s*[-–]?\s*)?0?\d{1,2}$/i.test(q);const found=q?(exact?NRS.filter(n=>n[0]===Number(q.match(/\d+/)[0])):NRS.filter(n=>matches.includes(n)||normalizeText('NR '+n[0]+' '+n[1]+' '+n[2]).includes(normalizeText(q)))):NRS;return found.length?found.map(n=>'<section class="panel nr-card"><span class="pill '+(n[4]?'red':'blue')+'">NR-'+n[0]+(n[4]?' · Revogada':'')+'</span><h2>'+esc(n[1])+'</h2><p>'+esc(NR_DETAILS[n[0]][0])+'</p><button class="secondary" data-cmd="ask-nr" data-nr="'+n[0]+'">Consultar no assistente</button><a href="'+NORMAS_OFICIAIS+'" target="_blank" rel="noopener">Fonte oficial MTE ↗</a></section>').join(''):'<div class="empty">Nenhuma NR encontrada. Tente outro termo.</div>'}
@@ -1796,7 +1826,7 @@ let photoVersion=0;
 function openForm(g,preset={},editing=null){
  if(!config[g]||!canWrite(g)||(editing&&!isSST()))return;
  const raw=config[g],c=raw,existing=editing||{},values={...existing,...preset};if(g==='incidents'&&!values.occurred)values.occurred=today();
- showDialog(editing?'Editar '+c.label:c.new,'<form id="edit-form"><div class="form-grid">'+c.fields.map(f=>field(f,values[f[0]])).join('')+'</div><div class="form-error" role="alert" id="form-error"></div><div class="dialog-actions"><button type="button" class="secondary" data-cmd="close">Cancelar</button><button class="primary" type="submit">Salvar registro</button></div></form>');
+ showDialog(editing?'Editar '+c.label:c.new,'<form id="edit-form"><div class="form-grid">'+c.fields.map(f=>field(f,values[f[0]])).join('')+'</div><div class="form-error" role="alert" id="form-error"></div><div class="dialog-actions">'+(editing?deleteButton(g,editing.id):'')+'<button type="button" class="secondary" data-cmd="close">Cancelar</button><button class="primary" type="submit">Salvar registro</button></div></form>');
  let photo=existing.photo||'',file=$('#edit-form input[name=photo]'),camera=$('#edit-form input[name=photo-camera]'),pv=$('#photo-preview'),version=++photoVersion;let pending=Promise.resolve(),photoError='';
  if(pv&&photo?.startsWith('data:image/jpeg;base64,')){pv.src=photo;pv.hidden=false}
  for(const picker of [file,camera])if(picker)picker.onchange=()=>{const f=picker.files[0];if(!f)return;for(const other of [file,camera])if(other&&other!==picker)other.value='';const token=++photoVersion;photoError='';pending=compressImage(f).then(img=>{if(token!==photoVersion)return;photo=img;pv.src=img;pv.hidden=false;$('#form-error').textContent=''}).catch(err=>{if(token===photoVersion){photoError=err.message;$('#form-error').textContent=photoError;picker.value=''}})};
@@ -1811,14 +1841,14 @@ function openDetails(g,id){if(!isSST()||!allowed(g))return;const x=findRecord(g,
  const photo=typeof x.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.photo)?'<h3>Fotografia</h3><img class="photo" alt="Evidência anexada ao registro" src="'+x.photo+'">':'';
  const timeline='<h3>Histórico de alterações</h3><div class="timeline">'+(histories.length?histories.slice().reverse().map(h=>'<div><strong>'+esc(h.text)+'</strong><small>'+esc(new Date(h.date).toLocaleString('pt-BR'))+' · '+esc(h.role)+'</small></div>').join(''):'<small>Registro importado da versão anterior, sem histórico de alterações.</small>')+'</div>';
  let buttons=isSST()?button('Editar','edit',idattrs(g,id),'secondary')+(g==='risks'?button('Atualizar status','status',idattrs(g,id),'secondary'):''):'';
- showDialog(recordName(g,x),detail+photo+timeline+'<div class="dialog-actions">'+buttons+'</div>');
+ showDialog(recordName(g,x),detail+photo+timeline+'<div class="dialog-actions">'+buttons+deleteButton(g,id)+'</div>');
 }
-function openStatus(g,id){if(!isSST()||g!=='risks')return;const x=findRecord(g,id);if(!x)return;showDialog('Atualizar status','<form id="status-form"><p class="muted">'+esc(recordName(g,x))+'</p>'+field(['status','Novo status','select',STATUSES],x.status)+field(['reason','Observação da alteração (opcional)','textarea',null,true])+'<div class="dialog-actions"><button type="button" class="secondary" data-cmd="close">Cancelar</button><button class="primary">Salvar atualização</button></div></form>');$('#status-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),next=f.get('status'),reason=f.get('reason').trim();if(await persist(()=>{const record=findRecord(g,id);if(!record)throw Error('Registro indisponível.');const old=record.status;record.status=next;addHistory(g,id,old+' → '+next+(reason?' · '+reason:''))})){dialog.close();render();notify('Status atualizado e registrado no histórico.')}}}
+function openStatus(g,id){if(!isSST()||g!=='risks')return;const x=findRecord(g,id);if(!x)return;showDialog('Atualizar status','<form id="status-form"><p class="muted">'+esc(recordName(g,x))+'</p>'+field(['status','Novo status','select',STATUSES],x.status)+field(['reason','Observação da alteração (opcional)','textarea',null,true])+'<div class="dialog-actions">'+deleteButton(g,id)+'<button type="button" class="secondary" data-cmd="close">Cancelar</button><button class="primary">Salvar atualização</button></div></form>');$('#status-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),next=f.get('status'),reason=f.get('reason').trim();if(await persist(()=>{const record=findRecord(g,id);if(!record)throw Error('Registro indisponível.');const old=record.status;record.status=next;addHistory(g,id,old+' → '+next+(reason?' · '+reason:''))})){dialog.close();render();notify('Status atualizado e registrado no histórico.')}}}
 function openSurvey(){if(!canWrite('surveys'))return;showDialog('Questionário psicossocial',notice('Responda usando um cenário fictício. Instrumento educativo, não diagnóstico.')+'<form id="survey-form" class="list">'+QUESTIONS.map(([_,q],i)=>'<div class="question"><label for="q'+i+'">'+esc(q)+'</label><select required id="q'+i+'" name="q'+i+'"><option value="" selected disabled>Selecione</option><option value="4">Sempre</option><option value="3">Frequentemente</option><option value="2">Raramente</option><option value="1">Nunca</option></select></div>').join('')+'<div class="dialog-actions"><button class="primary">Enviar questionário</button></div></form>');$('#survey-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),answers=QUESTIONS.map((_,i)=>Number(f.get('q'+i)));if(answers.some(x=>x<1||x>4))return;if(await persist(()=>data.surveys.push({id:uid(),date:today(),answers}))){dialog.close();render();notify('Questionário registrado sem identificação.')}}}
 function singlePsych(){if(!canWrite('psych'))return;showDialog('Registrar percepção',notice('Não inclua nomes, setor ou informações pessoais.')+'<form id="psych-form" class="list">'+field(['topic','Tema','select',['Organização do trabalho','Apoio da liderança','Relações interpessoais','Demandas e ritmo']])+field(['level','Percepção','select',['Adequado','Atenção','Prioritário']])+'<button class="primary">Salvar percepção</button></form>');$('#psych-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);if(await persist(()=>data.psych.push({id:uid(),date:today(),topic:f.get('topic'),level:f.get('level')}))){dialog.close();render();notify('Percepção registrada.')}}}
-function resetDemo(){if(!isSST()||sharedMode)return;showDialog('Limpar registros locais','<p>Isso apagará todos os registros locais e fotos da versão atual neste navegador. A versão anterior não será alterada.</p><div class="dialog-actions">'+button('Cancelar','close','','secondary')+button('Limpar','confirm-reset','','danger')+'</div>')}
+function resetDemo(){if(!isSST()||sharedMode)return;showDialog('Limpar registros locais','<p>Isso apagará todos os registros locais e fotos da versão atual neste navegador. A versão anterior não será alterada. Você poderá desfazer por até 2 minutos nesta sessão.</p><div class="dialog-actions">'+button('Cancelar','close','','secondary')+button('Limpar','confirm-reset','','danger')+'</div>')}
 $('#notifications').onclick=()=>{if(isSST())showDialog('Notificações de SST',alertList())};
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],[data-cmd]');if(!b)return;if(b.dataset.go){go(b.dataset.go);return}const {cmd,group:g,id,nr}=b.dataset;if(isCEO()&&!['print','executive','close','view-exec-channel'].includes(cmd))return;if(cmd==='executive')await generateExecutive();if(cmd==='view-exec-channel')viewExecChannel();if(cmd==='channel-new')openChannel();if(cmd==='channel-status')updateChannelStatus(id);if(cmd==='new')openForm(g);if(cmd==='detail')openDetails(g,id);if(cmd==='edit')openForm(g,{},findRecord(g,id));if(cmd==='status')openStatus(g,id);if(cmd==='close')dialog.close();if(cmd==='report')go('reports');if(cmd==='print'&&isGeneral()&&page==='reports')window.print();if(cmd==='survey')openSurvey();if(cmd==='psych-single')singlePsych();if(cmd==='chat')openChat();if(cmd==='ask-nr'){openChat();sendChat('O que é a NR-'+nr+'?')}if(cmd==='reset')resetDemo();if(cmd==='confirm-reset'&&isSST()&&!sharedMode){if(await persist(()=>{data=emptyData()})){dialog.close();render();notify('Todos os registros locais foram zerados.')}}if(cmd==='qr'&&isSST())qrDialog(b.dataset.sector);if(cmd==='game-start')startGame();if(cmd==='game-answer')answerGame(Number(b.dataset.answer));if(cmd==='game-next')nextGame();if(cmd==='game-reset')resetGame();if(cmd==='bi-csv')biCSV();});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],[data-cmd]');if(!b)return;if(b.dataset.go){go(b.dataset.go);return}const {cmd,group:g,id,nr}=b.dataset;if(isCEO()&&!['print','executive','close','view-exec-channel'].includes(cmd))return;if(cmd==='executive')await generateExecutive();if(cmd==='view-exec-channel')viewExecChannel();if(cmd==='channel-new')openChannel();if(cmd==='channel-status')updateChannelStatus(id);if(cmd==='new')openForm(g);if(cmd==='detail')openDetails(g,id);if(cmd==='record-delete')openDeleteRecord(g,id);if(cmd==='edit'){const x=findRecord(g,id);if(x)openForm(g,{},x);else notify('Registro indisponível.');}if(cmd==='status')openStatus(g,id);if(cmd==='close')dialog.close();if(cmd==='report')go('reports');if(cmd==='print'&&isGeneral()&&page==='reports')window.print();if(cmd==='survey')openSurvey();if(cmd==='psych-single')singlePsych();if(cmd==='chat')openChat();if(cmd==='ask-nr'){openChat();sendChat('O que é a NR-'+nr+'?')}if(cmd==='reset')resetDemo();if(cmd==='confirm-reset'&&isSST()&&!sharedMode){if(await persist(()=>{data=emptyData()})){dialog.close();render();notify('Todos os registros locais foram zerados.')}}if(cmd==='qr'&&isSST())qrDialog(b.dataset.sector);if(cmd==='game-start')startGame();if(cmd==='game-answer')answerGame(Number(b.dataset.answer));if(cmd==='game-next')nextGame();if(cmd==='game-reset')resetGame();if(cmd==='bi-csv')biCSV();});
 document.addEventListener('input',e=>{if(e.target.id==='search-list'){search=e.target.value;const d=document.createElement('div');d.innerHTML=groupPage(page);$('#record-table').innerHTML=d.querySelector('#record-table').innerHTML}if(e.target.id==='nr-search'){search=e.target.value;$('#nr-cards').innerHTML=nrCards()}});
 document.addEventListener('change',e=>{if(e.target.id==='filter-list'){filter=e.target.value;const d=document.createElement('div');d.innerHTML=groupPage(page);$('#record-table').innerHTML=d.querySelector('#record-table').innerHTML}});
 let chatHistory=load('sstConectaChat_v6',[]);if(!Array.isArray(chatHistory))chatHistory=[];
@@ -1840,6 +1870,174 @@ async function sendChat(q){if(!user||isCEO())return;q=String(q).trim();if(!q||ai
 $('#chat-form').onsubmit=e=>{e.preventDefault();const q=e.target.question.value;e.target.reset();sendChat(q)};$('#chat-suggestions').onclick=e=>{if(e.target.dataset.q)sendChat(e.target.dataset.q)};
 
 
+// Comprovantes temporários ficam somente na sessão do dispositivo emissor.
+const UNDO_SECONDS=120000,UNDO_SESSION_KEY='sstConectaUndoReceipts_v1';
+let undoReceipts=[],undoTimer=null,undoBusy=false,undoRenderingKey='';
+try{const r=JSON.parse(sessionStorage.getItem(UNDO_SESSION_KEY)||'[]');if(Array.isArray(r))undoReceipts=r.filter(x=>x&&typeof x.id==='string'&&typeof x.until==='number'&&x.until>Date.now()&&['CEO','RH','Profissional de SST','Colaborador'].includes(x.role));}catch{}
+function saveUndoReceipts(){try{sessionStorage.setItem(UNDO_SESSION_KEY,JSON.stringify(undoReceipts))}catch{}}
+function pruneUndoReceipts(){
+ const count=undoReceipts.length;undoReceipts=undoReceipts.filter(x=>x.until>Date.now());
+ if(count!==undoReceipts.length)saveUndoReceipts();
+}
+function clearUndoReceipts(){
+ undoReceipts=[];saveUndoReceipts();renderUndoNotice();
+}
+function undoCountdown(until){const seconds=Math.max(0,Math.ceil((until-Date.now())/1000));return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')}
+function makeUndoToken(){const random=new Uint8Array(32);crypto.getRandomValues(random);return Array.from(random,x=>x.toString(16).padStart(2,'0')).join('')}
+function renderUndoNotice(){
+ pruneUndoReceipts();
+ const banner=$('#undo-banner');if(!banner)return;
+ const visible=user&&user.role!=='CEO'?undoReceipts.filter(x=>x.role===user.role&&x.shared===sharedMode):[];
+ banner.hidden=!visible.length;
+ const key=visible.map(x=>x.id).join('|')+'|'+undoBusy;
+ if(key!==undoRenderingKey){
+  undoRenderingKey=key;
+  banner.innerHTML=visible.map((x,i)=>'<div class="undo-row"><div><strong>'+esc(x.label||'Relato enviado')+'</strong><small>Até 2 min · '+esc(new Date(x.sentAt).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',second:'2-digit'}))+' · <span id="undo-time-'+i+'">'+undoCountdown(x.until)+'</span></small></div><button type="button" data-undo-id="'+esc(x.id)+'" '+(undoBusy?'disabled':'')+'>'+(x.kind==='record'?'Desfazer':'Desfazer envio')+'</button></div>').join('');
+ }
+ visible.forEach((x,i)=>{const timer=$('#undo-time-'+i);if(timer)timer.textContent=undoCountdown(x.until)});
+ if(visible.length&&!undoTimer)undoTimer=setInterval(renderUndoNotice,1000);
+ if(!visible.length&&undoTimer){clearInterval(undoTimer);undoTimer=null}
+}
+async function submitChannelWithUndo(record,draft){
+ if(!user||!canWrite('confidential'))return false;
+ if(undoBusy||sharedBusy){notify('Aguarde o processamento atual.');return false}
+ undoBusy=true;if(sharedMode)sharedBusy=true;
+ try{
+  let until;const requestStart=Date.now();
+  if(sharedMode){
+   if(!draft.token)draft.token=makeUndoToken();
+   const resp=await sharedCall('confidential-submit',{record,undoToken:draft.token});
+   data=normalizeData(resp.data);
+   if(!resp.receipt||resp.receipt.id!==record.id||!Number.isFinite(resp.receipt.expiresAt)||!Number.isFinite(resp.receipt.serverNow)){
+    notify('Relato recebido, mas a função de desfazer não está disponível. Confira a atualização do servidor.');return true;
+   }
+   until=requestStart+Math.max(0,Math.min(UNDO_SECONDS,resp.receipt.expiresAt-resp.receipt.serverNow));
+  }else{
+   if(!await persist(()=>data.confidential.push(record),false))return false;
+   until=Date.now()+UNDO_SECONDS;
+  }
+  const item={id:record.id,role:user.role,shared:sharedMode,token:sharedMode?draft.token:'',sentAt:Date.now(),until};
+  undoReceipts=undoReceipts.filter(x=>x.id!==item.id);undoReceipts.push(item);saveUndoReceipts();notify('Relato registrado. Você tem até 2 minutos para desfazer.');return true;
+ }catch(e){notify(e.message||'Não foi possível confirmar o envio. Tente novamente.');return false}
+ finally{undoBusy=false;if(sharedMode)sharedBusy=false;renderUndoNotice()}
+}
+async function undoChannelReceipt(id){
+ pruneUndoReceipts();
+ const r=undoReceipts.find(x=>x.id===id&&x.role===user?.role&&x.shared===sharedMode);
+ if(!r){renderUndoNotice();notify('O prazo para desfazer o relato encerrou.');return false}
+ if(undoBusy||sharedBusy){notify('Aguarde a sincronização e tente novamente.');return false}
+ undoBusy=true;if(sharedMode)sharedBusy=true;renderUndoNotice();
+ try{
+  if(sharedMode){const resp=await sharedCall('confidential-undo',{id:r.id,undoToken:r.token});data=normalizeData(resp.data)}
+  else if(!await persist(()=>{data.confidential=data.confidential.filter(x=>x.id!==r.id)},false)){return false}
+  undoReceipts=undoReceipts.filter(x=>x.id!==id&&!(!sharedMode&&x.delta?.some(d=>d.group==='confidential'&&d.id===id)));saveUndoReceipts();render();notify('Envio desfeito. O relato foi retirado da lista e dos indicadores.');return true;
+ }catch(e){
+  if(e.status===410){undoReceipts=undoReceipts.filter(x=>x.id!==id);saveUndoReceipts()}
+  notify(e.message||'Não foi possível desfazer. Tente novamente enquanto o prazo estiver aberto.');return false;
+ }finally{undoBusy=false;if(sharedMode)sharedBusy=false;renderUndoNotice()}
+}
+$('#undo-banner').onclick=e=>{const button=e.target.closest('[data-undo-id]');if(button){const r=undoReceipts.find(x=>x.id===button.dataset.undoId);if(r?.kind==='record')undoRecordReceipt(r.id);else undoChannelReceipt(button.dataset.undoId)}};
+
+// Revisões temporárias de registros fictícios, independentes de outros cadastros.
+const REVISION_LABELS={risks:'Riscos',incidents:'Ocorrências',wellbeing:'Bem-estar',psych:'Percepção psicossocial',surveys:'Questionário psicossocial',epis:'EPIs',trainings:'Treinamentos e DDS',confidential:'Canal confidencial'};
+function canDeleteRecord(g){return GROUPS.includes(g)&&(isSST()||isRH()&&['wellbeing','psych','surveys','confidential'].includes(g))}
+const sameRecord=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function localDelta(before,after){
+ const delta=[];
+ for(const g of [...GROUPS,'history']){
+  const a=new Map((before[g]||[]).map(v=>[v.id,v])),b=new Map((after[g]||[]).map(v=>[v.id,v]));
+  for(const id of new Set([...a.keys(),...b.keys()])){
+   const old=a.get(id)||null,v=b.get(id)||null;
+   if(!sameRecord(old,v))delta.push({group:g,id,before:old,value:v});
+  }
+ }
+ return delta;
+}
+function revisionLabel(changes){
+ const rows=changes.filter(x=>x.group!=='history'),x=rows[0];
+ if(!x)return 'Alteração realizada';
+ if(rows.length>1)return 'Registros atualizados';
+ return (REVISION_LABELS[x.group]||'Registro')+' · '+(!x.value?'exclusão':x.before?'alteração':'cadastro');
+}
+function rememberRevision(item){
+ undoReceipts=undoReceipts.filter(x=>x.id!==item.id);
+ undoReceipts.unshift(item);saveUndoReceipts();renderUndoNotice();
+}
+function rememberLocalRevision(delta){
+ if(!user||isCEO())return;
+ rememberRevision({kind:'record',id:uid(),label:revisionLabel(delta),role:user.role,shared:false,sentAt:Date.now(),until:Date.now()+UNDO_SECONDS,delta});
+}
+function rememberSharedRevision(resp,id,token,start,label){
+ if(resp.receipt?.id!==id||!Number.isFinite(resp.receipt.expiresAt)||!Number.isFinite(resp.receipt.serverNow)){
+  notify('Alteração confirmada, mas sem comprovante de desfazer. Verifique a versão do servidor.');return;
+ }
+ rememberRevision({kind:'record',id,label,role:user.role,shared:true,token,sentAt:Date.now(),until:start+Math.max(0,Math.min(UNDO_SECONDS,resp.receipt.expiresAt-resp.receipt.serverNow))});
+}
+function restoreLocalRevision(r){
+ const next=cloneValue(data);
+ for(const d of r.delta){
+  const current=next[d.group].find(v=>v.id===d.id)||null;
+  if(!sameRecord(current,d.value))throw Error('Outra alteração foi feita neste registro. Desfaça a mais recente primeiro.');
+ }
+ for(const d of r.delta){
+  const i=next[d.group].findIndex(v=>v.id===d.id);
+  if(d.before){if(i<0)next[d.group].push(d.before);else next[d.group][i]=d.before}
+  else if(i>=0)next[d.group].splice(i,1);
+ }
+ for(const d of r.delta.filter(x=>x.group!=='history'&&!x.before)){
+  if(next.history.some(h=>h.group===d.group&&h.recordId===d.id))throw Error('Este registro possui alterações posteriores.');
+ }
+ if(!stockValid(next.epis))throw Error('Não é possível desfazer: o estoque de EPIs ficaria negativo.');
+ localStorage.setItem(KEY,JSON.stringify(next));data=next;
+}
+async function undoRecordReceipt(id){
+ pruneUndoReceipts();
+ const r=undoReceipts.find(x=>x.id===id&&x.kind==='record'&&x.role===user?.role&&x.shared===sharedMode);
+ if(!r||isCEO()){renderUndoNotice();notify('O prazo para desfazer encerrou.');return false}
+ if(sharedBusy||undoBusy){notify('Aguarde a sincronização atual.');return false}
+ undoBusy=true;if(sharedMode)sharedBusy=true;renderUndoNotice();
+ try{
+  if(sharedMode)data=normalizeData((await sharedCall('record-undo',{id:r.id,undoToken:r.token})).data);
+  else restoreLocalRevision(r);
+  undoReceipts=undoReceipts.filter(x=>x.id!==id);saveUndoReceipts();render();notify('Alteração desfeita. Indicadores atualizados.');return true;
+ }catch(e){if(e.status===410){undoReceipts=undoReceipts.filter(x=>x.id!==id);saveUndoReceipts()}notify(e.message||'Não foi possível desfazer.');return false}
+ finally{undoBusy=false;if(sharedMode)sharedBusy=false;renderUndoNotice()}
+}
+function deleteButton(g,id){return canDeleteRecord(g)?button('Excluir','record-delete',idattrs(g,id),'danger'):''}
+function peopleRecordPanel(g,title){
+ if(!canDeleteRecord(g))return '';
+ // Não revelar respostas individuais de questionários, comentários de bem-estar ou identidade.
+ return panel(title,table(['Data do registro','Identificador','Ações'],data[g].slice().reverse().map(x=>[
+  esc(dateDisplay(x.date)),esc(String(x.id).slice(-8)),deleteButton(g,x.id)
+ ])),'Somente registros fictícios. As respostas individuais permanecem fora desta lista.');
+}
+function openDeleteRecord(g,id){
+ if(!canDeleteRecord(g))return;
+ const record=findRecord(g,id);if(!record){notify('Registro indisponível.');return}
+ const before=cloneValue(record),label=REVISION_LABELS[g]||'Registro';
+ showDialog('Excluir registro', '<p>Confirma a exclusão deste registro de <strong>'+esc(label)+'</strong>?</p>'+
+  '<p class="muted">'+esc(['wellbeing','psych','surveys','confidential'].includes(g)?'Registro de '+dateDisplay(record.date):recordName(g,record)+' · '+dateDisplay(record.date))+'</p>'+
+  notice('O registro e seu histórico vinculado serão retirados da lista e dos gráficos. Você terá até 2 minutos para desfazer.',true)+
+  '<div class="dialog-actions"><button type="button" class="secondary" data-cmd="close">Cancelar</button><button type="button" class="danger" id="confirm-record-delete">Excluir registro</button></div>');
+ const b=$('#confirm-record-delete');b.onclick=async()=>{b.disabled=true;if(await deleteRecord(g,id,before)){dialog.close();render();notify('Registro excluído. Você tem até 2 minutos para desfazer.')}else b.disabled=false};
+}
+async function deleteRecord(g,id,before){
+ if(!canDeleteRecord(g))return false;
+ if(sharedBusy||undoBusy){notify('Aguarde a sincronização atual.');return false}
+ if(!sameRecord(findRecord(g,id)||null,before)){notify('O registro mudou. Atualize antes de excluir.');return false}
+ if(sharedMode){
+  sharedBusy=true;
+  try{
+   const actionId=uid(),undoToken=makeUndoToken(),start=Date.now();
+   const resp=await sharedCall('record-delete',{id:actionId,group:g,recordId:id,before,undoToken});
+   data=normalizeData(resp.data);rememberSharedRevision(resp,actionId,undoToken,start,(REVISION_LABELS[g]||'Registro')+' · exclusão');return true;
+  }catch(e){notify(e.message||'Não foi possível excluir.');return false}
+  finally{sharedBusy=false}
+ }
+ if(g==='epis'&&!stockValid(data.epis.filter(x=>x.id!==id))){notify('Não é possível excluir: o estoque de EPIs ficaria negativo.');return false}
+ return persist(()=>{data[g]=data[g].filter(x=>x.id!==id);data.history=data.history.filter(x=>!(x.group===g&&x.recordId===id))});
+}
+
 // Recursos integrados da versão 6.0; todos os indicadores são calculados a partir dos registros.
 function publicLink(base,sector){const u=new URL(base);if(u.protocol!=='https:')throw new Error('Informe o endereço HTTPS publicado na Netlify.');u.username='';u.password='';u.hash='';u.search='';u.searchParams.set('setor',sector);u.searchParams.set('modo','compartilhado');return u.href}
 function makeQR(value){const q=new QRFactory(-1,0);q.addData(value);q.make();return q}
@@ -1851,8 +2049,8 @@ function qrDialog(sector='Produção'){
 function itemKey(x){return normalizeText(x.item)+'|'+String(x.ca||'').trim()}
 function stockRows(entries=data.epis){let m=new Map();for(const x of entries){const k=itemKey(x),row=m.get(k)||{item:x.item,ca:x.ca,total:0,delivered:0};if(x.type==='Entrada')row.total+=Number(x.quantity)||0;else if(x.type==='Entrega'){row.total-=Number(x.quantity)||0;row.delivered+=Number(x.quantity)||0}m.set(k,row)}return [...m.values()]}
 function stockValid(entries){return entries.every(x=>Number.isInteger(Number(x.quantity))&&Number(x.quantity)>0)&&stockRows(entries).every(x=>x.total>=0)}
-function epiPage(){const rows=stockRows(),moves=data.epis;return heading('Gestão de EPIs','Controle demonstrativo de estoque, entregas, número do CA e substituições.',isSST()?button('Registrar movimentação','new','data-group="epis"'):'')+notice('Utilize itens, CA e destinatários fictícios. O número de CA informado não é consultado ou validado automaticamente. A gestão real de EPIs exige seleção técnica e verificação oficial.')+'<div class="stats">'+stat('Itens em estoque',rows.reduce((n,x)=>n+x.total,0),'Unidades disponíveis','▣')+stat('Unidades entregues',rows.reduce((n,x)=>n+x.delivered,0),'Total de entregas','✓')+stat('Movimentações',moves.length,'Entradas e entregas','↔')+'</div>'+panel('Saldo por EPI e CA',table(['EPI','CA','Saldo','Entregues'],rows.map(x=>[esc(x.item),esc(x.ca),x.total,x.delivered])))+panel('Histórico de movimentações',table(['EPI','CA','Tipo','Quantidade','Setor','Substituição prevista','Ações'],moves.slice().reverse().map(x=>[esc(x.item),esc(x.ca),pill(x.type),esc(x.quantity),esc(x.sector),esc(dateDisplay(x.replaceDate)),button('Detalhes','detail',idattrs('epis',x.id),'secondary')])))}
-function trainingPage(){const t=data.trainings;return heading('Treinamentos e DDS','Planeje, registre participantes fictícios e acompanhe prazos.',isSST()?button('Novo registro','new','data-group="trainings"'):'')+notice('Controle ilustrativo. A capacitação real e sua comprovação dependem dos requisitos das NRs aplicáveis; este registro não emite certificados válidos.')+'<div class="stats">'+stat('Treinamentos',t.filter(x=>x.type==='Treinamento').length,'Registros','▣')+stat('DDS',t.filter(x=>x.type==='DDS').length,'Diálogos cadastrados','◉')+stat('Participações',t.filter(x=>x.status==='Realizado').reduce((n,x)=>n+(Number(x.participants)||0),0),'Atividades realizadas','✓')+stat('Prazo vencido',t.filter(x=>x.status==='Planejado'&&isoDate(x.planned)<isoDate(today())).length,'Atividades planejadas','◷')+'</div>'+panel('Registros',table(['Tema','Tipo','Setor','Data','Participações','Situação','Ações'],t.slice().reverse().map(x=>[esc(x.title),esc(x.type),esc(x.sector),esc(dateDisplay(x.planned)),esc(x.participants),pill(x.status),button('Detalhes','detail',idattrs('trainings',x.id),'secondary')])))}
+function epiPage(){const rows=stockRows(),moves=data.epis;return heading('Gestão de EPIs','Controle demonstrativo de estoque, entregas, número do CA e substituições.',isSST()?button('Registrar movimentação','new','data-group="epis"'):'')+notice('Utilize itens, CA e destinatários fictícios. O número de CA informado não é consultado ou validado automaticamente. A gestão real de EPIs exige seleção técnica e verificação oficial.')+'<div class="stats">'+stat('Itens em estoque',rows.reduce((n,x)=>n+x.total,0),'Unidades disponíveis','▣')+stat('Unidades entregues',rows.reduce((n,x)=>n+x.delivered,0),'Total de entregas','✓')+stat('Movimentações',moves.length,'Entradas e entregas','↔')+'</div>'+panel('Saldo por EPI e CA',table(['EPI','CA','Saldo','Entregues'],rows.map(x=>[esc(x.item),esc(x.ca),x.total,x.delivered])))+panel('Histórico de movimentações',table(['EPI','CA','Tipo','Quantidade','Setor','Substituição prevista','Ações'],moves.slice().reverse().map(x=>[esc(x.item),esc(x.ca),pill(x.type),esc(x.quantity),esc(x.sector),esc(dateDisplay(x.replaceDate)),'<div class="table-actions">'+button('Detalhes','detail',idattrs('epis',x.id),'secondary')+deleteButton('epis',x.id)+'</div>'])))}
+function trainingPage(){const t=data.trainings;return heading('Treinamentos e DDS','Planeje, registre participantes fictícios e acompanhe prazos.',isSST()?button('Novo registro','new','data-group="trainings"'):'')+notice('Controle ilustrativo. A capacitação real e sua comprovação dependem dos requisitos das NRs aplicáveis; este registro não emite certificados válidos.')+'<div class="stats">'+stat('Treinamentos',t.filter(x=>x.type==='Treinamento').length,'Registros','▣')+stat('DDS',t.filter(x=>x.type==='DDS').length,'Diálogos cadastrados','◉')+stat('Participações',t.filter(x=>x.status==='Realizado').reduce((n,x)=>n+(Number(x.participants)||0),0),'Atividades realizadas','✓')+stat('Prazo vencido',t.filter(x=>x.status==='Planejado'&&isoDate(x.planned)<isoDate(today())).length,'Atividades planejadas','◷')+'</div>'+panel('Registros',table(['Tema','Tipo','Setor','Data','Participações','Situação','Ações'],t.slice().reverse().map(x=>[esc(x.title),esc(x.type),esc(x.sector),esc(dateDisplay(x.planned)),esc(x.participants),pill(x.status),'<div class="table-actions">'+button('Detalhes','detail',idattrs('trainings',x.id),'secondary')+deleteButton('trainings',x.id)+'</div>'])))}
 function totalsAll(){return reportMetrics(data).totals}
 function graphBars(series=[]){let max=Math.max(1,...series.map(x=>x[1]));return '<div class="analytics-bars">'+series.map(([l,n])=>'<div><span>'+esc(l)+'</span><div class="analytics-track"><i style="width:'+n/max*100+'%"></i></div><b>'+n+'</b></div>').join('')+'</div>'}
 function activeMetrics(){
@@ -1919,16 +2117,17 @@ function channelPage(){
  const h=heading('Canal confidencial de comunicação','Comunique situações fictícias de forma reservada, sem identificar pessoas.',button('+ Enviar relato','channel-new'))+notice(sharedMode?'Canal acadêmico: o conteúdo fica restrito aos perfis CEO, RH e SST autorizados pelo servidor. Não há garantia de anonimato absoluto. Use apenas situações fictícias, sem nomes, dados pessoais ou médicos.':'Simulação local: o conteúdo fica no navegador, sem proteção real entre perfis. Não envie relatos reais ou informações pessoais.',true);
  if(!canReadChannel())return h+panel('Envie uma comunicação','<p>Selecione um tema e descreva uma situação fictícia. O registro será recebido pela equipe autorizada. Sua tela não visualiza a lista de relatos.</p>');
  const rs=data.confidential||[];
- return h+'<div class="stats">'+CHANNEL_STATUSES.map(s=>stat(s,rs.filter(r=>r.status===s).length,'Relatos fictícios','✉')).join('')+'</div>'+panel('Caixa de relatos reservados',table(['Data','Tema','Relato fictício','Status','Tratamento'],rs.slice().reverse().map(x=>[esc(dateDisplay(x.date)),esc(x.category),'<div class="channel-text">'+esc(x.description)+'</div>',pill(x.status),button('Atualizar status','channel-status',idattrs('confidential',x.id),'secondary')])));
+ return h+'<div class="stats">'+CHANNEL_STATUSES.map(s=>stat(s,rs.filter(r=>r.status===s).length,'Relatos fictícios','✉')).join('')+'</div>'+panel('Caixa de relatos reservados',table(['Data','Tema','Relato fictício','Status','Tratamento'],rs.slice().reverse().map(x=>[esc(dateDisplay(x.date)),esc(x.category),'<div class="channel-text">'+esc(x.description)+'</div>',pill(x.status),'<div class="table-actions">'+button('Atualizar status','channel-status',idattrs('confidential',x.id),'secondary')+deleteButton('confidential',x.id)+'</div>'])));
 }
 function openChannel(){
  if(!allowed('confidential')||!canWrite('confidential'))return;
- showDialog('Enviar relato confidencial',notice('Somente cenário fictício. Não informe nomes, contato, setor específico, diagnóstico ou fatos reais. Nenhum nome de login será anexado ao relato.',true)+'<form id="channel-form" class="list">'+field(['category','Tema','select',CHANNEL_CATEGORIES])+field(['description','Descreva a situação fictícia','textarea'])+'<button class="primary" type="submit">Enviar relato</button></form>');
- $('#channel-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),description=String(f.get('description')||'').trim(),category=f.get('category');if(!description||description.length>500||!CHANNEL_CATEGORIES.includes(category))return;const b=e.target.querySelector('button');b.disabled=true;if(await persist(()=>data.confidential.push({id:uid(),date:today(),category,description,status:'Recebido'}))){dialog.close();render();notify('Relato registrado.')}else b.disabled=false};
+ showDialog('Enviar relato confidencial',notice('Somente cenário fictício. Não informe nomes, contato, setor específico, diagnóstico ou fatos reais. Nenhum nome de login será anexado ao relato. Após enviar, você terá 2 minutos para desfazer o envio neste dispositivo.',true)+'<form id="channel-form" class="list">'+field(['category','Tema','select',CHANNEL_CATEGORIES])+field(['description','Descreva a situação fictícia','textarea'])+'<button class="primary" type="submit">Enviar relato</button></form>');
+ const draft={id:uid(),token:null};
+ $('#channel-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),description=String(f.get('description')||'').trim(),category=f.get('category');if(!description||description.length>500||!CHANNEL_CATEGORIES.includes(category))return;const b=e.target.querySelector('button');b.disabled=true;if(await submitChannelWithUndo({id:draft.id,date:today(),category,description,status:'Recebido'},draft)){dialog.close();render();}else b.disabled=false};
 }
 function updateChannelStatus(id){
  if(!canReadChannel()||!allowed('confidential'))return;const x=findRecord('confidential',id);if(!x)return;
- showDialog('Atualizar tratamento','<form id="channel-status-form" class="list">'+field(['status','Situação do relato','select',CHANNEL_STATUSES],x.status)+'<button class="primary">Salvar status</button></form>');
+ showDialog('Atualizar tratamento','<form id="channel-status-form" class="list">'+field(['status','Situação do relato','select',CHANNEL_STATUSES],x.status)+'<div class="dialog-actions">'+deleteButton('confidential',id)+'<button class="primary">Salvar status</button></div></form>');
  $('#channel-status-form').onsubmit=async e=>{e.preventDefault();const status=new FormData(e.target).get('status');if(!CHANNEL_STATUSES.includes(status))return;if(await persist(()=>{findRecord('confidential',id).status=status})){dialog.close();render();notify('Status atualizado.')}};
 }
 function biRows(){const header=['id','categoria','data_iso','setor','tipo','status','prioridade','quantidade'];let result=[header];const add=(g,cat)=>{for(const x of data[g])result.push([x.id||'',cat,isoDate(x.date||x.occurred||x.planned),x.sector||'',x.type||x.category||'',x.status||'',x.priority||x.severity||'',1])};for(const [g,c] of [['risks','Risco'],['incidents','Ocorrência'],['trainings','Capacitação']])add(g,c);for(const x of data.epis)result.push([x.id,'EPI',isoDate(x.date),x.sector,x.type,'','',Number(x.quantity)||0]);for(const m of ['Bem','Regular','Precisa de atenção'])result.push(['','Bem-estar','','',m,'','',data.wellbeing.filter(x=>x.mood===m).length]);for(const [t,i] of QUESTIONS.map(([t],i)=>[t,i]))result.push(['','Psicossocial atenção','','',t,'','',data.surveys.filter(s=>Number(s.answers?.[i])<=2).length]);return result}
