@@ -13,5 +13,37 @@ async function refreshShared(){if(!sharedMode||sharedBusy||!user||document.hidde
 function beginSync(){stopSync();if(sharedMode)sharedTimer=setInterval(refreshShared,6000)}
 function stopSync(){if(sharedTimer)clearInterval(sharedTimer);sharedTimer=null}
 function requestedSector(){try{const s=new URLSearchParams(location.search).get('setor');return SECTORS.includes(s)?s:''}catch{return ''}}
-function updateLoginMode(){const form=$('#login-form'),mode=form.querySelector('[name=mode]'),code=form.querySelector('[name=access]'),wrap=$('#access-wrap');const online=mode.value==='shared';wrap.hidden=!online;code.required=online;$('#login-note').textContent=online?'Acesso compartilhado por código de perfil. Utilize somente dados fictícios.':'Modo local: perfis demonstrativos; registros ficam apenas neste navegador.'}
-async function enterLogin(e){e.preventDefault();const f=new FormData(e.target),name=String(f.get('name')||'Visitante').trim()||'Visitante',role=String(f.get('role')),mode=f.get('mode'),b=e.target.querySelector('button[type=submit]');b.disabled=true;$('#login-error').textContent='';try{if(mode==='shared'){sharedMode=true;sharedCode=String(f.get('access')||'');user={name,role};data=await sharedRequest('read')}else{sharedMode=false;sharedCode='';data=normalizeData(load(KEY,emptyData()))}setProfile({name,role});beginSync();const s=requestedSector();if(s&&['Colaborador','Profissional de SST'].includes(role))openForm('risks',{sector:s});}catch(err){user=null;sharedMode=false;sharedCode='';$('#login-error').textContent=err.message||'Não foi possível entrar.'}finally{b.disabled=false}}
+// PINs deliberadamente simples, somente para a simulação local.
+// O cliente os conhece; não são credenciais seguras nem protegem dados reais.
+const LOCAL_PINS=Object.freeze({'CEO':'123','RH':'456','Profissional de SST':'789'});
+const LOGIN_ROLES=Object.freeze(['CEO','RH','Profissional de SST','Colaborador']);
+function localAuthorized(role,code){return LOGIN_ROLES.includes(role)&&(role==='Colaborador'||(Object.hasOwn(LOCAL_PINS,role)&&String(code)===LOCAL_PINS[role]))}
+function updateLoginMode(){
+ const form=$('#login-form'),mode=form.querySelector('[name=mode]'),role=form.querySelector('[name=role]'),code=form.querySelector('[name=access]'),wrap=$('#access-wrap'),online=mode.value==='shared',required=Object.hasOwn(LOCAL_PINS,role.value);
+ wrap.hidden=!required;code.required=required;code.value='';
+ code.type='text';code.maxLength=3;code.inputMode='numeric';code.pattern='[0-9]{3}';
+ code.placeholder='Digite os 3 números';
+ $('#access-label').textContent='PIN de 3 dígitos';
+ $('#login-error').textContent='';
+ $('#login-note').textContent=online?(required?'Modo compartilhado: informe o PIN demonstrativo do perfil. O PIN fica visível ao digitar. Use apenas dados fictícios.':'Modo compartilhado: colaborador sem PIN. Envie somente registros fictícios.'):required?'Demonstração local: informe a chave do seu perfil. O PIN é ilustrativo, não uma autenticação real.':'Demonstração local: colaborador sem chave. Registros ficam neste navegador. Utilize dados fictícios.';
+}
+async function enterLogin(e){
+ e.preventDefault();
+ const form=e.target,f=new FormData(form),name=String(f.get('name')||'Visitante').trim()||'Visitante',role=String(f.get('role')),mode=f.get('mode'),code=String(f.get('access')||''),b=form.querySelector('button[type=submit]');b.disabled=true;$('#login-error').textContent='';
+ try{
+   if(!LOGIN_ROLES.includes(role)||!['local','shared'].includes(mode))throw Error('Selecione um perfil e modo válidos.');
+   if(mode==='shared'){
+     if(role!=='Colaborador'&&!/^[0-9]{3}$/.test(code))throw Error('Informe o PIN de 3 dígitos do perfil.');
+     sharedMode=true;sharedCode=role==='Colaborador'?'':code;user={name,role};data=await sharedRequest('read');
+   }else{
+     if(!localAuthorized(role,code))throw Error('Chave incorreta para este perfil. Verifique a chave de acesso.');
+     sharedMode=false;sharedCode='';data=normalizeData(load(KEY,emptyData()));
+   }
+   form.querySelector('[name=access]').value='';setProfile({name,role});beginSync();
+   const s=requestedSector();if(s&&['Colaborador','Profissional de SST'].includes(role))openForm('risks',{sector:s});
+ }catch(err){
+   user=null;stopSync();sharedMode=false;sharedCode='';form.querySelector('[name=access]').value='';
+   $('#login-error').textContent=err.message||'Não foi possível entrar.';
+   form.querySelector('[name=access]').focus();
+ }finally{b.disabled=false}
+}

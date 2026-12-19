@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import {handlerWithStore,empty,applyChanges} from './netlify/lib/state.mjs';
-const env={SST_CODE_CEO:'ceo-secret-123456',SST_CODE_SST:'sst-secret-123456',SST_CODE_RH:'rh-secret-123456',SST_CODE_COLAB:'worker-secret-123456'};
+const env={SST_CODE_CEO:'123',SST_CODE_SST:'789',SST_CODE_RH:'456'};
 let value=null,etag=0;
 const store={async getWithMetadata(){return value?{data:structuredClone(value),etag:String(etag)}:null},async setJSON(k,next,cond){if((cond.onlyIfNew&&value)||(cond.onlyIfMatch!==undefined&&cond.onlyIfMatch!==String(etag)))return{modified:false};value=structuredClone(next);etag++;return{modified:true,etag:String(etag)}}};
-const handler=handlerWithStore(()=>store,env);const secrets={'CEO':env.SST_CODE_CEO,'Profissional de SST':env.SST_CODE_SST,'RH':env.SST_CODE_RH,'Colaborador':env.SST_CODE_COLAB};
+const handler=handlerWithStore(()=>store,env);const secrets={'CEO':env.SST_CODE_CEO,'Profissional de SST':env.SST_CODE_SST,'RH':env.SST_CODE_RH,'Colaborador':''};
 async function req(role,operation,changes=[],code=secrets[role]){const r=await handler(new Request('https://demo.example/.netlify/functions/registros',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role,operation,changes,code})}));return {status:r.status,...await r.json()}}
 const risk=id=>({id,date:'19/12/2026',description:'Situação fictícia',sector:'Produção',category:'Acidente',priority:'Média',status:'Aberto'});
 assert.equal((await req('CEO','read')).data.metrics.total,0);assert.equal((await req('CEO','read',[],'wrong')).status,401);
+assert.equal((await req('Colaborador','read',[], '123')).status,401);
+assert.equal((await req('CEO','read',[], '456')).status,401);
+assert.equal((await req('RH','read',[], '789')).status,401);
 const result=await Promise.all(['a','b'].map(id=>req('Colaborador','commit',[{group:'risks',value:risk(id)}])));assert(result.every(x=>x.status===200));assert.equal((await req('CEO','read')).data.risks.length,0);assert.equal((await req('CEO','read')).data.metrics.openRisks,2);assert.equal((await req('Profissional de SST','read')).data.risks.length,2);assert.equal((await req('Colaborador','read')).data.risks.length,0);assert.equal((await req('RH','read')).data.risks.length,0);
 assert.equal((await req('CEO','commit',[{group:'risks',value:risk('c')}])).status,403);assert.equal((await req('RH','commit',[{group:'risks',value:risk('c')}])).status,403);
 const w={id:'w',date:'19/12/2026',sector:'Produção',mood:'Bem',note:''};assert.equal((await req('Colaborador','commit',[{group:'wellbeing',value:w}])).status,200);assert.equal((await req('RH','read')).data.wellbeing.length,1);assert.equal((await req('CEO','read')).data.wellbeing.length,0);assert.equal((await req('CEO','read')).data.metrics.wellbeing[0][1],1);assert.equal((await req('Colaborador','read')).data.wellbeing.length,0);

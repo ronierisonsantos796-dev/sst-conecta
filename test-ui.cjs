@@ -2,11 +2,37 @@ process.chdir(__dirname);const fs=require('node:fs'),vm=require('node:vm'),asser
 const storage=()=>{const m=new Map;return {getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}};
 class El{constructor(){this.innerHTML='';this.textContent='';this.hidden=false;this.style={};this.classList={remove(){},toggle(){}};this.open=false;this.children=[];this.value='';this.el=new Map}querySelector(s){if(!this.el.has(s))this.el.set(s,new El);return this.el.get(s)}addEventListener(){}focus(){}showModal(){this.open=true}close(){this.open=false}append(...x){this.children.push(...x)}replaceChildren(){this.children=[]}}
 const elements=new Map();const document={querySelector:s=>{if(!elements.has(s))elements.set(s,new El);return elements.get(s)},addEventListener(){},createElement:()=>new El,createTextNode:x=>x,hidden:false};
-const window={scrollTo(){}};const ctx=vm.createContext({document,localStorage:storage(),sessionStorage:storage(),window,structuredClone,crypto:require('node:crypto').webcrypto,URL,URLSearchParams,Blob,setTimeout,clearTimeout,setInterval,clearInterval,console,location:{protocol:'file:',search:''}});
+const window={scrollTo(){}};const ctx=vm.createContext({document,localStorage:storage(),sessionStorage:storage(),window,structuredClone,crypto:require('node:crypto').webcrypto,URL,URLSearchParams,Blob,FormData:class{constructor(form){this.form=form}get(name){return this.form.fields[name]??null}},setTimeout,clearTimeout,setInterval,clearInterval,console,location:{protocol:'file:',search:''}});
 const run=s=>vm.runInContext(s,ctx);
 (async()=>{
-run(fs.readFileSync('bundle-v6_1.js','utf8'));assert(window.sstReady);
+run(fs.readFileSync('bundle-v6_3.js','utf8'));assert(window.sstReady);
 assert.equal(run("GROUPS.reduce((n,g)=>n+data[g].length,0)"),0);
+const form=elements.get('#login-form');
+const selectRole=form.querySelector('[name=role]'),selectMode=form.querySelector('[name=mode]'),pinField=form.querySelector('[name=access]'),wrap=elements.get('#access-wrap');
+selectMode.value='local';selectRole.value='CEO';run('updateLoginMode()');assert.equal(wrap.hidden,false);assert.equal(pinField.required,true);assert.equal(pinField.maxLength,3);
+pinField.value='123';selectRole.value='RH';run('updateLoginMode()');assert.equal(pinField.value,'');assert.equal(wrap.hidden,false);
+selectRole.value='Colaborador';run('updateLoginMode()');assert.equal(wrap.hidden,true);assert.equal(pinField.required,false);
+selectMode.value='shared';run('updateLoginMode()');assert.equal(wrap.hidden,true);assert.equal(pinField.required,false);selectRole.value='CEO';run('updateLoginMode()');assert.equal(wrap.hidden,false);assert.equal(pinField.required,true);assert.equal(pinField.maxLength,3);assert.equal(pinField.type,'text');assert.equal(pinField.inputMode,'numeric');
+selectMode.value='local';run('updateLoginMode()');
+const attempt=async(role,access,mode='local')=>{form.fields={name:'Teste',role,mode,access};selectRole.value=role;selectMode.value=mode;ctx.formEvent={preventDefault(){},target:form};await run('enterLogin(formEvent)')};
+for(const [role,correct] of [['CEO','123'],['RH','456'],['Profissional de SST','789']]){
+ for(const invalid of ['', '000', ...['123','456','789'].filter(p=>p!==correct)]){
+   await attempt(role,invalid);assert.equal(run('user'),null);assert(elements.get('#login-error').textContent.includes('Chave incorreta'));
+ }
+ await attempt(role,correct);assert.equal(run('user.role'),role);assert.equal(pinField.value,'');run('setProfile(null)');
+}
+await attempt('Colaborador','');assert.equal(run('user.role'),'Colaborador');run('setProfile(null)');
+await attempt('Desconhecido','123');assert.equal(run('user'),null);
+await attempt('CEO','123','invalido');assert.equal(run('user'),null);
+assert.equal(run("localAuthorized('CEO','123')"),true);assert.equal(run("localAuthorized('CEO','789')"),false);
+ctx.AbortSignal=AbortSignal;
+ctx.fetch=async(_u,o)=>{const body=JSON.parse(o.body);const ok=body.role==='Colaborador'?body.code==='':body.code===({'CEO':'123','RH':'456','Profissional de SST':'789'})[body.role];return {ok,json:async()=>ok?{data:{}}:{error:'Código de acesso incorreto para este perfil.'}}};
+await attempt('Colaborador','','shared');assert.equal(run('user.role'),'Colaborador');assert(run('sharedMode'));assert.equal(run('aiEnabled'),false);run('setProfile(null)');
+await attempt('CEO','456','shared');assert.equal(run('user'),null);
+await attempt('CEO','123','shared');assert.equal(run('user.role'),'CEO');assert(run('sharedMode'));run('setProfile(null)');
+await attempt('RH','456','shared');assert.equal(run('user.role'),'RH');assert(run('aiEnabled'));run('setProfile(null)');
+
+
 run("setProfile({name:'Rony',role:'Profissional de SST'})");
 for(const p of ['dashboard','risks','incidents','confidential','wellbeing','psych','reports','library','game','epis','trainings']){run("go('"+p+"')");assert(elements.get('#content').innerHTML.length>250,p)}
 assert.equal(run('NRS.length'),38);assert.equal(run('Object.keys(NR_DETAILS).length'),38);
@@ -40,5 +66,5 @@ assert.equal(run('JSON.stringify(data)'),before);run('startGame()');assert.equal
 run('answerGame(gameState.round[0].options.findIndex(o=>!o.isCorrect))');assert.equal(run('gameState.score'),0);assert(elements.get('#content').innerHTML.includes('Vamos aprender'));
 run('setProfile({name:"RH",role:"RH"})');assert(run("allowed('game')"));assert.equal(run('gameState'),null);
 assert(window.sstReady);assert.equal(elements.get('#intro').hidden,false);elements.get('#skip-intro').onclick();assert.equal(elements.get('#intro').hidden,true);assert.equal(elements.get('#login').inert,false);
-console.log('OK: inicialização, abertura e pular, 11 telas, zero registros, 38 NRs, QR-code, histórico, gráfico, EPI, exportação, exclusão de módulos e permissões, rodada completa do jogo, erros, pontuação e reinício.');
+console.log('OK: PINs locais validados pelo fluxo de login (inclusive cruzados), colaborador sem PIN, formato do campo por modo, inicialização, abertura e pular, 11 telas, zero registros, 38 NRs, QR-code, histórico, gráfico, EPI, exportação, exclusão de módulos e permissões, rodada completa do jogo, erros, pontuação e reinício.');
 })().catch(e=>{console.error(e);process.exitCode=1});

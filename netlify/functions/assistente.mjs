@@ -14,7 +14,7 @@ export default async function handler(req,context){
  if(Number(req.headers.get('content-length')||0)>18000)return json(413,{error:'Mensagem muito grande.'});
  let body;try{const raw=await req.text();if(raw.length>18000)return json(413,{error:'Mensagem muito grande.'});body=JSON.parse(raw)}catch{return json(400,{error:'Formato inválido.'})}
  if(body?.role==='CEO'||(process.env.SST_CODE_CEO&&same(body?.code,process.env.SST_CODE_CEO)))return json(403,{error:'O perfil CEO tem acesso somente ao relatório executivo.'});
- if(!body||!(checkRole(body.role,body.code)||(secret&&secret.length>=12&&same(body.code,secret))))return json(401,{error:'Código inválido.'});
+ if(!body||!((body.role!=='Colaborador'&&checkRole(body.role,body.code))||(secret&&secret.length>=12&&same(body.code,secret))))return json(401,{error:'Código inválido.'});
  if(limit(context?.ip||'local'))return json(429,{error:'Aguarde um minuto.'});
  if(typeof body.question!=='string'||!body.question.trim()||body.question.length>1500)return json(400,{error:'Pergunta inválida.'});
  const history=Array.isArray(body.context)?body.context.slice(-6).filter(x=>x&&['user','assistant'].includes(x.role)&&typeof x.text==='string').map(x=>({role:x.role,content:x.text.slice(0,1800)})):[];
