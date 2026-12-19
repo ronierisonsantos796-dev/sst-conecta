@@ -1,7 +1,18 @@
-# SST Conecta 6.3 — Projeto Integrador Senac
+# SST Conecta 7.0 — Mobile Edition · Projeto Integrador Senac
 ## Comece aqui
 O aplicativo abre diretamente no navegador. Novas instalações começam com registros vazios; esta atualização mantém os registros da versão 6.0 no mesmo site e no mesmo armazenamento local. Escolha acesso **Local** para testar sem publicar. O modo **Compartilhado** usa armazenamento Netlify Blobs e códigos separados por perfil; exige publicar o projeto completo. A biblioteca local é gratuita, mas a IA online exige uma chave da API OpenAI.
 
+### Novidades da versão 7.0 — Mobile Edition
+- PWA instalável pelo navegador compatível, com ícone próprio, manifesto, modo de janela standalone e botão Instalar aplicativo (Chrome/Edge: prompt quando disponível; Safari/iOS e outros navegadores: instruções de instalação manual). Não é um APK ou IPA e não precisa ser publicado nas lojas.
+- Menu inferior nos celulares, com atalhos adaptados a cada perfil e menu completo lateral. CEO continua limitado ao relatório executivo. Interface com áreas seguras, alvos de toque maiores, chat em tela inteira no celular e formulários mais adequados ao teclado móvel.
+- Nos registros de risco e ocorrência, conserve a opção de anexar imagem e use Tirar foto em dispositivo compatível. O navegador controla a câmera. Envie exclusivamente imagens fictícias; JPEG, PNG ou WebP, originais de até 15 MB, compactados em JPEG antes de salvar.
+- Manifesto e ícones em public; service worker usa rede primeiro para navegações, apenas uma página de recuperação offline e seu ícone são armazenados. Nunca guarda respostas da API nem registros compartilhados em cache. É necessário internet para trabalhar no modo compartilhado e usar IA online. Não há fila offline de registros.
+- Abertura animada original, quatro perfis, PINs, relatórios, biblioteca, jogo e todos os módulos da 6.3 preservados. Mantém a mesma chave do navegador e a mesma base Netlify Blobs. Não apaga registros. As variáveis de ambiente atuais permanecem válidas.
+- Para atualizar, use **o mesmo repositório e o mesmo site já publicados**, com as pastas intactas. Não crie um novo projeto Netlify nem use Claude Code. Não é necessário alterar os PINs ou o QR Code.
+- Depois da publicação: abra o endereço HTTPS, confira a versão 7.0, toque em Pular abertura e em Instalar aplicativo. Android/Chrome: aceite o prompt ou use o menu do navegador. iPhone/Safari: menu Compartilhar > Adicionar à Tela de Início > Abrir como App se disponível. Chrome/Edge desktop: ícone/menu Instalar aplicativo. A disponibilidade e o nome da opção dependem da versão do navegador.
+- Se não houver a opção de instalar, use o endereço normalmente; verifique se manifest.webmanifest, sw.js e icons/ foram publicados na pasta public. Teste a atualização no navegador com recarga. O PWA não mantém o login após reiniciar.
+- Uso apenas acadêmico: PINs de três dígitos e acesso público NÃO protegem informações reais; não habilite IA paga publicamente sem limites, autenticação adequada e controle de custos.
+ 
 ### Novidades da versão 6.3 — PIN visível e colaborador sem senha
 No modo Local e no Compartilhado (após configurar os mesmos PINs na Netlify), selecione o perfil e informe a chave correspondente:
 
@@ -12,7 +23,7 @@ No modo Local e no Compartilhado (após configurar os mesmos PINs na Netlify), s
 | Profissional de SST | 789 |
 | Colaborador | Não exige chave |
 
-O campo do PIN mostra os números enquanto são digitados, usa teclado numérico em celular e limita a entrada a 3 dígitos. É limpo ao trocar de perfil ou após o login. O colaborador entra sem senha, inclusive no modo Compartilhado. Os PINs são apenas para uma demonstração: são fáceis de descobrir e não impedem a personificação de um gestor por alguém que saiba ou adivinhe o código. Nunca use dados reais. O servidor ainda controla os módulos acessíveis por perfil. A versão 6.3 reutiliza a base da família 6.x sem apagar registros.
+O campo do PIN mostra os números enquanto são digitados, usa teclado numérico em celular e limita a entrada a 3 dígitos. É limpo ao trocar de perfil ou após o login. O colaborador entra sem senha, inclusive no modo Compartilhado. Os PINs são apenas para uma demonstração: são fáceis de descobrir e não impedem a personificação de um gestor por alguém que saiba ou adivinhe o código. Nunca use dados reais. O servidor ainda controla os módulos acessíveis por perfil. A versão 7.0 reutiliza a base da família 6.x sem apagar registros.
 
 ### Recursos da versão 6.1 — abertura cinematográfica
 - Abertura de cinco segundos em verde e branco, com três poses do técnico de SST negro em cartoon 3D (entrada, ajuste do capacete e cumprimento), partículas, símbolos de prevenção, bem-estar e tecnologia e revelação da marca. Trata-se de ilustrações com animações CSS; não utiliza um vídeo ou modelo 3D em tempo real.
@@ -31,14 +42,14 @@ O campo do PIN mostra os números enquanto são digitados, usa teclado numérico
 - A referência educativa do jogo é o portal oficial de NRs do MTE, não a transcrição de itens normativos.
 
 ### Teste local (sem conta)
-Extraia o ZIP e abra public/index.html em Chrome ou Edge. Escolha Local, nome fictício e perfil. No modo local os perfis CEO, RH e SST exigem seus PINs demonstrativos; colaborador entra sem chave. Os perfis continuam sendo uma simulação de interface. A versão 6.3 utiliza a mesma chave da 6.0, sem apagar os registros existentes. O local de abertura do arquivo e o navegador podem influenciar a disponibilidade do armazenamento local.
+Extraia o ZIP e abra public/index.html em Chrome ou Edge. Escolha Local, nome fictício e perfil. No modo local os perfis CEO, RH e SST exigem seus PINs demonstrativos; colaborador entra sem chave. Os perfis continuam sendo uma simulação de interface. A versão 7.0 utiliza a mesma chave da 6.0, sem apagar os registros existentes. O local de abertura do arquivo e o navegador podem influenciar a disponibilidade do armazenamento local.
 
 ### Publicação compartilhada na Netlify (necessária para a turma)
 1. Extraia o ZIP. Crie um repositório privado no GitHub e adicione **o conteúdo da raiz extraída** (public, netlify, package.json, netlify.toml). Não coloque chaves secretas no repositório.
 2. Na Netlify, importe o repositório como um novo projeto ou vincule-o ao site correto. A configuração netlify.toml indica public como pasta publicada e netlify/functions como pasta das funções; package.json permite instalar @netlify/blobs. Alternativamente, no computador com Node.js, execute npm install e npx netlify-cli login; depois npx netlify-cli link e npx netlify-cli deploy --prod a partir da raiz do projeto, confirmando o site correto.
 3. Na configuração das variáveis de ambiente do site Netlify, substitua os valores anteriores de SST_CODE_CEO, SST_CODE_RH e SST_CODE_SST por três PINs distintos de exatamente 3 dígitos (por exemplo, 123, 456 e 789, respectivamente). Mantenha as variáveis no escopo Functions. SST_CODE_COLAB não é mais necessário e pode ser excluído; a nova versão ignora seu valor. Não publique dados reais e não use esses PINs como autenticação de uma empresa.
 4. Publique novamente após a configuração. Abra o endereço do site, escolha Compartilhado, selecione o perfil e informe o código correspondente. Ao cadastrar um risco como colaborador e abrir o painel como SST em outro dispositivo, confirme o aumento dos indicadores (atualização em até aproximadamente seis segundos enquanto a aba estiver ativa e sem janela de edição).
-5. O servidor cria o armazenamento vazio na primeira gravação. Não há botão de limpar dados compartilhados: isso evita apagar registros da turma. Uma nova implantação da mesma versão e site mantém a base compartilhada; a 6.3 reaproveita explicitamente a base da 6.0/6.1, separada das anteriores; para uma demonstração nova e vazia, use um novo site ou administre a base Blobs com cuidado.
+5. O servidor cria o armazenamento vazio na primeira gravação. Não há botão de limpar dados compartilhados: isso evita apagar registros da turma. Uma nova implantação da mesma versão e site mantém a base compartilhada; a 7.0 reaproveita explicitamente a base da 6.0/6.1, separada das anteriores; para uma demonstração nova e vazia, use um novo site ou administre a base Blobs com cuidado.
 6. Se aparecer "Modo compartilhado não configurado", confira as três variáveis e se as funções foram implantadas. A publicação manual arrastando somente public não implanta as funções; serve apenas para modo Local.
 
 ### Perfis (códigos validados no servidor)
@@ -84,8 +95,9 @@ Para IA que consulta o MTE e fontes oficiais:
 - OpenAI web search: https://developers.openai.com/api/docs/guides/tools-web-search
 
 ### Atualizar um site já publicado
-Extraia o pacote 6.3 e envie os arquivos e pastas da raiz ao mesmo repositório sst-conecta, substituindo os existentes. Não envie o ZIP. Na Netlify, edite as três variáveis conforme a seção de publicação e faça uma nova implantação após alterar os valores. Durante a atualização o modo compartilhado pode ficar indisponível até o código e os PINs estarem alinhados. O endereço e a base do mesmo site permanecem os mesmos.
+Extraia o pacote 7.0 e envie os arquivos e pastas da raiz ao mesmo repositório sst-conecta, substituindo os existentes. Não envie o ZIP. Na Netlify, edite as três variáveis conforme a seção de publicação e faça uma nova implantação após alterar os valores. Durante a atualização o modo compartilhado pode ficar indisponível até o código e os PINs estarem alinhados. O endereço e a base do mesmo site permanecem os mesmos.
 
 ### Testes e limites
+Testes adicionais da edição mobile: node test-pwa.cjs valida manifesto, dimensões dos ícones, configuração CSP, eventos de instalação, instruções iOS e cache apenas de recursos estáticos do service worker, com APIs do navegador simuladas. test-ui.cjs verifica os atalhos por perfil e a opção câmera. Não foi possível iniciar o executável Chromium deste ambiente; instalação, câmera física, layout visual em celular e funcionamento no Netlify real ainda precisam ser confirmados após publicação.
+
 Testes de lógica com DOM simulado (node build.cjs e node test-ui.cjs): PINs no formulário de login, PINs cruzados e incorretos rejeitados, colaborador sem PIN, troca de modo/perfil, inicialização, 11 telas, abertura e opção de pular (node test-intro.cjs: temporizador, escape, som opt-in e movimento reduzido), base inicial vazia, 38 explicações, geração de QR, jogo (rodada completa, pontuação, respostas erradas, reinício), estoque e indicadores, exportação, acesso exclusivo do CEO ao relatório, consulta reservada do canal e perfis. Teste de backend com armazenamento simulado (node test-state.mjs): códigos por perfil, autorização, concorrência, conflitos e estoque. Testes de funções de IA com API simulada (node test-ai.mjs e node test-executive.mjs), incluindo bloqueio por perfil, uso de dados agregados e ausência de textos confidenciais na solicitação à IA. Verificação de sintaxe. A estrutura HTML e hashes CSP foram conferidos. Não foi possível executar teste visual real em navegador nem chamada real da Netlify Blobs e OpenAI sem deploy e chave. O teste da publicação e impressão PDF deve ser realizado na sua conta. Não substitui PGR, laudos, registros oficiais, análise técnica, inspeções regulamentares ou investigações.
-Atualização 6.3 — PINs demonstrativos configurados.

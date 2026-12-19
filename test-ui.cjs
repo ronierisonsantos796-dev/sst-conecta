@@ -5,7 +5,7 @@ const elements=new Map();const document={querySelector:s=>{if(!elements.has(s))e
 const window={scrollTo(){}};const ctx=vm.createContext({document,localStorage:storage(),sessionStorage:storage(),window,structuredClone,crypto:require('node:crypto').webcrypto,URL,URLSearchParams,Blob,FormData:class{constructor(form){this.form=form}get(name){return this.form.fields[name]??null}},setTimeout,clearTimeout,setInterval,clearInterval,console,location:{protocol:'file:',search:''}});
 const run=s=>vm.runInContext(s,ctx);
 (async()=>{
-run(fs.readFileSync('bundle-v6_3.js','utf8'));assert(window.sstReady);
+run(fs.readFileSync('bundle-v7_0.js','utf8'));assert(window.sstReady);
 assert.equal(run("GROUPS.reduce((n,g)=>n+data[g].length,0)"),0);
 const form=elements.get('#login-form');
 const selectRole=form.querySelector('[name=role]'),selectMode=form.querySelector('[name=mode]'),pinField=form.querySelector('[name=access]'),wrap=elements.get('#access-wrap');
@@ -65,6 +65,14 @@ assert(run('gameState.finished'));assert.equal(run('gameState.best'),10);assert(
 assert.equal(run('JSON.stringify(data)'),before);run('startGame()');assert.equal(run('gameState.score'),0);
 run('answerGame(gameState.round[0].options.findIndex(o=>!o.isCorrect))');assert.equal(run('gameState.score'),0);assert(elements.get('#content').innerHTML.includes('Vamos aprender'));
 run('setProfile({name:"RH",role:"RH"})');assert(run("allowed('game')"));assert.equal(run('gameState'),null);
+window.matchMedia=()=>({matches:true,addEventListener(){}});
+run("setProfile({name:'Mobile',role:'Colaborador'})");
+assert(elements.get('#mobile-nav').innerHTML.includes('data-go="risks"'));
+assert(!elements.get('#mobile-nav').innerHTML.includes('data-go="reports"'));
+run('setMobileMenu(true)');assert.equal(elements.get('#mobile-overlay').hidden,false);run('setMobileMenu(false)');assert.equal(elements.get('#mobile-overlay').hidden,true);
+assert(run("field(['photo','Foto','file',[],true])").includes('capture="environment"'));
+run("setProfile({name:'CEO',role:'CEO'})");assert(elements.get('#mobile-nav').innerHTML.includes('data-go="reports"'));assert(!elements.get('#mobile-nav').innerHTML.includes('data-go="risks"'));
+window.matchMedia=undefined;
 assert(window.sstReady);assert.equal(elements.get('#intro').hidden,false);elements.get('#skip-intro').onclick();assert.equal(elements.get('#intro').hidden,true);assert.equal(elements.get('#login').inert,false);
 console.log('OK: PINs locais validados pelo fluxo de login (inclusive cruzados), colaborador sem PIN, formato do campo por modo, inicialização, abertura e pular, 11 telas, zero registros, 38 NRs, QR-code, histórico, gráfico, EPI, exportação, exclusão de módulos e permissões, rodada completa do jogo, erros, pontuação e reinício.');
 })().catch(e=>{console.error(e);process.exitCode=1});
