@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {PART_OPERATIONS,processParticipation} from './participation-api.mjs';
 import {checkRole,codesConfigured,safeEqual} from './access.mjs';
 import {reportMetrics,CHANNEL_CATEGORIES,CHANNEL_STATUSES} from './metrics.mjs';
 export const GROUPS=['risks','incidents','wellbeing','psych','surveys','epis','trainings','confidential'];
@@ -156,6 +157,7 @@ export function handlerWithStore(getStore,env=process.env,clock=()=>Date.now()){
   if(!checkRole(b?.role,b?.code,env))return json(401,{error:'Código de acesso incorreto para este perfil.'});
   try{
    const store=getStore({name:'sst-conecta-v6',consistency:'strong'}),key='registros-v6';
+   if(PART_OPERATIONS.includes(b.operation))return await processParticipation(store,b,clock);
    if(b.operation==='read'){const state=await store.getWithMetadata(key,{type:'json',consistency:'strong'});return json(200,{data:visible(state?.data||empty(),b.role)})}
    if(!['commit','confidential-submit','confidential-undo','record-change','record-delete','record-undo'].includes(b.operation))return json(400,{error:'Operação inválida.'});
    for(let tries=0;tries<5;tries++){
