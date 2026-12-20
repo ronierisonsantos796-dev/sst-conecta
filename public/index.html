@@ -237,6 +237,8 @@ body{background:var(--bg)}
 .chat-settings{flex-wrap:wrap;align-items:center}
 #voice-chat[aria-pressed="true"]{background:#e1f3e5;color:#145d34}
 #chat-stop-voice[hidden]{display:none!important}
+
+.message .chat-status-note{display:block;font-size:11px;color:#805009;background:#fff5dc;border:1px solid #ead7a6;border-radius:7px;padding:6px 8px;margin:5px 0 8px;line-height:1.4}
 </style></head>
 <body><div id="offline-banner" class="offline-banner" role="status" hidden>Sem internet · registros compartilhados indisponíveis.</div>
 <section id="intro" class="intro-screen" hidden aria-label="Abertura animada SST Conecta">
@@ -1956,14 +1958,14 @@ function renderChat(){
  $('#chat-toggle-ai').textContent=aiEnabled?'Desativar IA':'Configurar IA';
  const messages=$('#chat-messages');messages.replaceChildren();
  const list=chatHistory.length?chatHistory:[{role:'assistant',text:'Olá! Sou o SST Assistente, seu técnico virtual de Segurança e Saúde no Trabalho. Sou um assistente educacional, não um profissional humano. Consulte qualquer NR de 1 a 38: objetivo, principais temas, exemplo e fonte oficial. Para perguntas abertas e detalhes dos itens vigentes, ative a IA online.',sources:[]}];
- list.forEach(m=>{const el=document.createElement('div');el.className='message '+(m.role==='user'?'user':'assistant');const label=document.createElement('small');label.className=m.role==='user'?'':'assistant-signature';label.textContent=m.role==='user'?'Você':m.mode==='ai'?'Técnico virtual · IA':'Técnico virtual · Biblioteca';el.append(label,document.createTextNode(m.text));for(const s of m.sources||[]){try{const u=new URL(s.url);if(u.protocol!=='https:'||!(u.hostname==='gov.br'||u.hostname.endsWith('.gov.br')))continue;const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener';a.textContent=s.title||u.hostname;el.append(a)}catch{}}if(m.role==='assistant'&&voiceEnabled){const read=document.createElement('button');read.type='button';read.className='secondary read-response';read.textContent='🔊 Ouvir resposta';read.setAttribute?.('aria-label','Ouvir esta resposta do SST Assistente');read.onclick=()=>readChatResponse(m);el.append(read)}messages.append(el)});
+ list.forEach(m=>{const el=document.createElement('div');el.className='message '+(m.role==='user'?'user':'assistant');const label=document.createElement('small');label.className=m.role==='user'?'':'assistant-signature';label.textContent=m.role==='user'?'Você':m.mode==='ai'?'Técnico virtual · IA':'Técnico virtual · Biblioteca';el.append(label);if(m.statusNotice){const warning=document.createElement('small');warning.className='chat-status-note';warning.textContent=m.statusNotice;el.append(warning)}el.append(document.createTextNode(m.text));for(const s of m.sources||[]){try{const u=new URL(s.url);if(u.protocol!=='https:'||!(u.hostname==='gov.br'||u.hostname.endsWith('.gov.br')))continue;const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener';a.textContent=s.title||u.hostname;el.append(a)}catch{}}if(m.role==='assistant'&&voiceEnabled){const read=document.createElement('button');read.type='button';read.className='secondary read-response';read.textContent='🔊 Ouvir resposta';read.setAttribute?.('aria-label','Ouvir esta resposta do SST Assistente');read.onclick=()=>readChatResponse(m);el.append(read)}messages.append(el)});
  if(aiBusy){let div=document.createElement('div');div.className='message';div.textContent='Consultando fontes oficiais...';messages.append(div)}messages.scrollTop=messages.scrollHeight;$('#chat-form button').disabled=aiBusy;$('#chat-form input').disabled=aiBusy
 }
 function openChat(){if(!user||isCEO())return;stopNarration();if(sharedMode&&aiCode==='')aiCode=sharedCode;$('#chat').hidden=false;$('#chat-launch').hidden=true;renderChat();$('#chat-form input').focus();if(!chatHistory.length)speakNavigation('SST Assistente. Faça uma pergunta sobre as normas regulamentadoras.')}
 $('#chat-launch').onclick=openChat;$('#close-chat').onclick=()=>{stopNarration('chat');$('#chat').hidden=true;$('#chat-launch').hidden=isCEO()||!user};
 $('#chat-clear').onclick=()=>{if(aiBusy)return;stopNarration('chat');chatHistory=[];saveChat();renderChat()};
 $('#chat-toggle-ai').onclick=()=>{if(aiBusy)return;if(aiEnabled){aiEnabled=false;aiCode='';renderChat();return}if(sharedMode&&user.role!=='Colaborador'){aiEnabled=true;aiCode=sharedCode;renderChat();return}showDialog('Ativar pesquisa com IA',notice('Opcional: configure a função Netlify e as variáveis de ambiente conforme o manual. Para colaborador sem PIN ou acesso local, o administrador fornece um código exclusivo da IA online (não é necessário para usar o aplicativo). As perguntas são enviadas à API externa; não inclua dados pessoais, médicos nem da empresa.')+'<form id="ai-settings" class="list"><label>Código de acesso da demonstração<input name="code" required type="password" autocomplete="off" maxlength="160"></label><button class="primary">Ativar modo IA</button></form>');$('#ai-settings').onsubmit=e=>{e.preventDefault();aiCode=new FormData(e.target).get('code');aiEnabled=true;dialog.close();renderChat();notify('Modo IA selecionado. A conexão será testada na primeira pergunta.')}};
-async function sendChat(q){if(!user||isCEO())return;q=String(q).trim();if(!q||aiBusy||q.length>1500)return;stopNarration();chatHistory.push({role:'user',text:q});saveChat();let response,mode='local';if(aiEnabled){aiBusy=true;renderChat();try{const res=await fetch('/.netlify/functions/assistente',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,code:aiCode,role:user.role,context:chatHistory.slice(-7,-1).map(({role,text})=>({role,text:String(text).slice(0,1800)}))}),signal:AbortSignal.timeout(55000)});if(!res.ok)throw new Error(res.status===401?'Código de acesso inválido.':res.status===429?'Limite temporário de consultas atingido.':'IA não disponível ou não configurada.');const json=await res.json();if(!json.answer)throw new Error('Resposta indisponível.');if(json.verified===false){response={...answerLocal(q,chatHistory.slice(0,-1)),text:json.answer+'\n\nBiblioteca local:\n'+answerLocal(q,chatHistory.slice(0,-1)).text};mode='local'}else{response={text:json.answer,sources:json.sources||[]};mode='ai'}}catch(err){response={...answerLocal(q,chatHistory.slice(0,-1)),text:(err.message||'Falha na consulta.')+'\n\nResposta alternativa da biblioteca:\n'+answerLocal(q,chatHistory.slice(0,-1)).text};}finally{aiBusy=false}}else response=answerLocal(q,chatHistory.slice(0,-1));const message={role:'assistant',mode,...response};chatHistory.push(message);saveChat();renderChat();if(!$('#chat').hidden)readChatResponse(message)}
+async function sendChat(q){if(!user||isCEO())return;q=String(q).trim();if(!q||aiBusy||q.length>1500)return;stopNarration();chatHistory.push({role:'user',text:q});saveChat();let response,mode='local';if(aiEnabled){aiBusy=true;renderChat();try{const res=await fetch('/.netlify/functions/assistente',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,code:aiCode,role:user.role,context:chatHistory.slice(-7,-1).map(({role,text})=>({role,text:String(text).slice(0,1800)}))}),signal:AbortSignal.timeout(55000)});if(!res.ok)throw new Error(res.status===401?'Código de acesso inválido.':res.status===429?'Limite temporário de consultas atingido.':'IA não disponível ou não configurada.');const json=await res.json();if(!json.answer)throw new Error('Resposta indisponível.');if(json.verified===false){response={...answerLocal(q,chatHistory.slice(0,-1)),statusNotice:json.answer};mode='local'}else{response={text:json.answer,sources:json.sources||[]};mode='ai'}}catch(err){response={...answerLocal(q,chatHistory.slice(0,-1)),statusNotice:err.message||'Falha na consulta.'};}finally{aiBusy=false}}else response=answerLocal(q,chatHistory.slice(0,-1));const message={role:'assistant',mode,...response};chatHistory.push(message);saveChat();renderChat();if(!$('#chat').hidden)readChatResponse(message)}
 $('#chat-form').onsubmit=e=>{e.preventDefault();const q=e.target.question.value;e.target.reset();sendChat(q)};$('#chat-suggestions').onclick=e=>{if(e.target.dataset.q)sendChat(e.target.dataset.q)};
 
 
@@ -2519,10 +2521,22 @@ function announcePage(){
  if(page==='game'&&gameState&&!gameState.finished)speakMissionQuestion(label);
  else speakNavigation(label);
 }
+function chatAnswerForSpeech(message){
+ let answer=String(message?.text||'');
+ // Também reconhece mensagens de fallback guardadas pela versão anterior.
+ if(message?.mode==='local'){
+  const legacyMarker=/\n\s*\n(?:Resposta alternativa da biblioteca|Biblioteca local):\s*\n/i;
+  const match=legacyMarker.exec(answer);if(match)answer=answer.slice(match.index+match[0].length);
+  if(/^\s*IA não disponível ou não configurada\.\s*[;]?\s*$/i.test(answer))return '';
+  answer=answer.replace(/^\s*IA não disponível ou não configurada\.\s*[;]?\s*/i,'');
+ }
+ return answer.trim();
+}
 function readChatResponse(message){
  if(!message||message.role!=='assistant')return;
+ const answer=chatAnswerForSpeech(message);if(!answer)return;
  const titles=(message.sources||[]).map(x=>x.title).filter(Boolean);
- speakNarrative('Resposta do SST Assistente. '+message.text+(titles.length?' Fontes consultadas: '+titles.join('. '):''),'chat');
+ speakNarrative('Resposta do SST Assistente. '+answer+(titles.length?' Fontes consultadas: '+titles.join('. '):''),'chat');
 }
 function initAccessibility(){
  voiceButtons();

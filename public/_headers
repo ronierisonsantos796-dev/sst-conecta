@@ -3,7 +3,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(self), microphone=()
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-0Ju88gbTKqh3tFxarVxfBvZAdgA5Q8KwyKygrIZqp5M=' 'sha256-SHWscDVahElqJhMjtpOtWpm9JYPU4i+lxzb3badXJ3A='; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-0Ju88gbTKqh3tFxarVxfBvZAdgA5Q8KwyKygrIZqp5M=' 'sha256-dLev+D79STBoFaHwEZiJbOW6DgDeI9PXozXIe/UtWao='; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'
 /sw.js
   Cache-Control: no-cache
 /manifest.webmanifest
