@@ -230,6 +230,13 @@ body{background:var(--bg)}
 @media(max-width:760px){.clock-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.clock-hero{padding:18px}.rank-row{padding:10px;grid-template-columns:36px minmax(0,1fr) auto}.rank-row>b{font-size:14px}#voice-header{max-width:43px;overflow:hidden;font-size:0!important;padding:8px}#voice-header:before{content:'🔈';font-size:20px}#voice-header[aria-pressed="true"]:before{content:'🔊'}}
 
 .skip-main{position:fixed;z-index:200;left:12px;top:-100px;background:white;color:#123c27;padding:12px;border:2px solid #176b3d;border-radius:8px}.skip-main:focus{top:12px}
+
+.voice-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+.voice-actions button,.read-response{min-height:44px}
+.message .read-response{display:block;width:fit-content;margin-top:9px;padding:7px 10px;font-weight:600;font-size:12px}
+.chat-settings{flex-wrap:wrap;align-items:center}
+#voice-chat[aria-pressed="true"]{background:#e1f3e5;color:#145d34}
+#chat-stop-voice[hidden]{display:none!important}
 </style></head>
 <body><div id="offline-banner" class="offline-banner" role="status" hidden>Sem internet · registros compartilhados indisponíveis.</div>
 <section id="intro" class="intro-screen" hidden aria-label="Abertura animada SST Conecta">
@@ -263,7 +270,7 @@ body{background:var(--bg)}
 <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-head"><h2 id="dialog-title"></h2><button class="icon-button" id="close-dialog" aria-label="Fechar">×</button></div><div id="dialog-body"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div><section id="undo-banner" class="undo-banner" aria-label="Desfazer alterações recentes" hidden></section>
 <button id="chat-launch" class="chat-launch" hidden aria-label="Abrir SST Assistente"><span class="avatar-mascot launch-mascot" aria-hidden="true"></span> <span class="chat-launch-name">SST Assistente</span></button>
-<section id="chat" class="chat-panel" hidden aria-label="SST Assistente"><div class="chat-head"><div class="chat-mark avatar-mascot" role="img" aria-label="Mascote cartoon de técnico em SST"></div><div class="chat-identity"><strong>SST Assistente</strong><span>Técnico virtual de SST</span><small id="chat-mode">Biblioteca de NRs</small></div><button id="close-chat" aria-label="Fechar chat">×</button></div><div class="chat-settings"><button id="chat-clear">Limpar histórico</button><button id="chat-toggle-ai">Configurar IA</button></div><div id="chat-messages" role="log" aria-live="polite"></div><div id="chat-suggestions" class="suggestions"><button data-q="O que é a NR-1?">NR-1 · GRO e PGR</button><button data-q="Qual NR fala sobre EPI?">NR-6 · EPI</button><button data-q="Qual NR fala de ergonomia?">NR-17 · Ergonomia</button></div><form id="chat-form"><input name="question" maxlength="1500" required placeholder="Digite uma dúvida sobre as NRs..." aria-label="Pergunta sobre NRs"><button class="primary" aria-label="Enviar">➤</button></form><div class="chat-warning">Assistente educacional, não é um profissional humano. Confirme a norma vigente. Não envie dados de colaboradores.</div></section>
+<section id="chat" class="chat-panel" hidden aria-label="SST Assistente"><div class="chat-head"><div class="chat-mark avatar-mascot" role="img" aria-label="Mascote cartoon de técnico em SST"></div><div class="chat-identity"><strong>SST Assistente</strong><span>Técnico virtual de SST</span><small id="chat-mode">Biblioteca de NRs</small></div><button id="close-chat" aria-label="Fechar chat">×</button></div><div class="chat-settings"><button id="voice-chat" type="button" aria-pressed="false">🔈 Narração: desligada</button><button id="chat-stop-voice" type="button" hidden>Parar leitura</button><button id="chat-clear">Limpar histórico</button><button id="chat-toggle-ai">Configurar IA</button></div><div id="chat-messages" role="log" aria-live="polite"></div><div id="chat-suggestions" class="suggestions"><button data-q="O que é a NR-1?">NR-1 · GRO e PGR</button><button data-q="Qual NR fala sobre EPI?">NR-6 · EPI</button><button data-q="Qual NR fala de ergonomia?">NR-17 · Ergonomia</button></div><form id="chat-form"><input name="question" maxlength="1500" required placeholder="Digite uma dúvida sobre as NRs..." aria-label="Pergunta sobre NRs"><button class="primary" aria-label="Enviar">➤</button></form><div class="chat-warning">Assistente educacional, não é um profissional humano. Confirme a norma vigente. Não envie dados de colaboradores.</div></section>
 <script>window.sstReady=false;function showStartupError(){if(window.sstReady)return;const el=document.getElementById('load-message');if(el){el.hidden=false;el.classList.add('boot-error');el.textContent='Não foi possível iniciar o SST Conecta. Atualize a página (Ctrl + F5).';}const l=document.getElementById('login'),a=document.getElementById('app');if(l)l.hidden=false;if(a)a.hidden=true;}window.addEventListener('error',showStartupError);window.addEventListener('load',()=>{if(!window.sstReady)showStartupError()});</script>
 <script>'use strict';
 // Only fixed labels and numeric aggregates leave the server for the executive profile/AI.
@@ -1799,7 +1806,7 @@ async function persist(mutator,track=true){
  try{mutator();const delta=localDelta(before,data);localStorage.setItem(KEY,JSON.stringify(data));if(track&&delta.length)rememberLocalRevision(delta);return true}
  catch(e){data=before;notify(e.message||'Não foi possível guardar os dados. Libere espaço ou use uma fotografia menor.');return false}
 }
-function setProfile(u){resetParticipation();stopCamera();if(user&&u&&user.role!==u.role)clearUndoReceipts();user=u;gameState=null;executiveResult=null;executiveError='';$('#chat').hidden=true;if(u){if(!sharedMode){data=normalizeData(load(KEY,emptyData()));if(isCEO())data={...emptyData(),confidential:data.confidential,metrics:reportMetrics(data,new Date(),'strategic')}}if(sharedMode)chatHistory=[];aiEnabled=sharedMode&&u.role!=='Colaborador';aiCode=aiEnabled?sharedCode:'';$('#app').hidden=false;$('#chat-launch').hidden=isCEO();$('#user-name').textContent=u.name;$('#user-role').textContent=u.role;$('#avatar').textContent=u.name.slice(0,1).toUpperCase();go(isCEO()?'reports':'dashboard');$('#login').hidden=true;$('#sync-state').textContent=sharedMode?'Sincronizado · dados compartilhados':'Dados locais · apenas neste navegador';renderUndoNotice()}else{clearUndoReceipts();setMobileMenu(false);stopSync();sharedMode=false;sharedCode='';data=normalizeData(load(KEY,emptyData()));$('#app').hidden=true;$('#login').hidden=false;$('#chat').hidden=true;$('#chat-launch').hidden=true;aiCode='';aiEnabled=false;$('#login-form').querySelector('[name=access]').value='';updateLoginMode();speakNavigation('Tela de acesso do SST Conecta.')}}
+function setProfile(u){stopNarration();resetParticipation();stopCamera();if(user&&u&&user.role!==u.role)clearUndoReceipts();user=u;gameState=null;executiveResult=null;executiveError='';$('#chat').hidden=true;if(u){if(!sharedMode){data=normalizeData(load(KEY,emptyData()));if(isCEO())data={...emptyData(),confidential:data.confidential,metrics:reportMetrics(data,new Date(),'strategic')}}if(sharedMode)chatHistory=[];aiEnabled=sharedMode&&u.role!=='Colaborador';aiCode=aiEnabled?sharedCode:'';$('#app').hidden=false;$('#chat-launch').hidden=isCEO();$('#user-name').textContent=u.name;$('#user-role').textContent=u.role;$('#avatar').textContent=u.name.slice(0,1).toUpperCase();go(isCEO()?'reports':'dashboard');$('#login').hidden=true;$('#sync-state').textContent=sharedMode?'Sincronizado · dados compartilhados':'Dados locais · apenas neste navegador';renderUndoNotice()}else{clearUndoReceipts();setMobileMenu(false);stopSync();sharedMode=false;sharedCode='';data=normalizeData(load(KEY,emptyData()));$('#app').hidden=true;$('#login').hidden=false;$('#chat').hidden=true;$('#chat-launch').hidden=true;aiCode='';aiEnabled=false;$('#login-form').querySelector('[name=access]').value='';updateLoginMode();speakNavigation('Tela de acesso do SST Conecta.')}}
 $('#login-form').addEventListener('submit',enterLogin);
 $('#logout').onclick=()=>{if(sharedBusy||aiBusy||executiveBusy||undoBusy||partBusy){notify('Aguarde o processamento atual.');return}setProfile(null)};
 let mobileMenuOpen=false;
@@ -1938,7 +1945,7 @@ function openSurvey(){if(!canWrite('surveys'))return;showDialog('Questionário p
 function singlePsych(){if(!canWrite('psych'))return;showDialog('Registrar percepção',notice('Não inclua nomes, setor ou informações pessoais.')+'<form id="psych-form" class="list">'+field(['topic','Tema','select',['Organização do trabalho','Apoio da liderança','Relações interpessoais','Demandas e ritmo']])+field(['level','Percepção','select',['Adequado','Atenção','Prioritário']])+'<button class="primary">Salvar percepção</button></form>');$('#psych-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);if(await persist(()=>data.psych.push({id:uid(),date:today(),topic:f.get('topic'),level:f.get('level')}))){dialog.close();render();notify('Percepção registrada.')}}}
 function resetDemo(){if(!isSST()||sharedMode)return;showDialog('Limpar registros locais','<p>Isso apagará todos os registros locais e fotos da versão atual neste navegador. A versão anterior não será alterada. Você poderá desfazer por até 2 minutos nesta sessão.</p><div class="dialog-actions">'+button('Cancelar','close','','secondary')+button('Limpar','confirm-reset','','danger')+'</div>')}
 $('#notifications').onclick=()=>{if(isSST())showDialog('Notificações de SST',alertList())};
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],[data-cmd]');if(!b)return;if(b.dataset.go){go(b.dataset.go);return}const {cmd,group:g,id,nr}=b.dataset;if(isCEO()&&!['print','executive','close','view-exec-channel'].includes(cmd))return;if(cmd==='executive')await generateExecutive();if(cmd==='view-exec-channel')viewExecChannel();if(cmd==='channel-new')openChannel();if(cmd==='channel-status')updateChannelStatus(id);if(cmd==='new')openForm(g);if(cmd==='detail')openDetails(g,id);if(cmd==='record-delete')openDeleteRecord(g,id);if(cmd==='edit'){const x=findRecord(g,id);if(x)openForm(g,{},x);else notify('Registro indisponível.');}if(cmd==='status')openStatus(g,id);if(cmd==='close')dialog.close();if(cmd==='report')go('reports');if(cmd==='print'&&isGeneral()&&page==='reports')window.print();if(cmd==='survey')openSurvey();if(cmd==='psych-single')singlePsych();if(cmd==='chat')openChat();if(cmd==='ask-nr'){openChat();sendChat('O que é a NR-'+nr+'?')}if(cmd==='reset')resetDemo();if(cmd==='confirm-reset'&&isSST()&&!sharedMode){if(await persist(()=>{data=emptyData()})){dialog.close();render();notify('Todos os registros locais foram zerados.')}}if(cmd==='qr'&&isSST())qrDialog(b.dataset.sector);if(cmd==='game-start')startGame();if(cmd==='game-answer')answerGame(Number(b.dataset.answer));if(cmd==='game-next')nextGame();if(cmd==='game-reset')resetGame();if(cmd==='part-alias')openPartAlias();if(cmd==='part-refresh'){await refreshParticipation();render()}if(cmd==='game-publish')await publishMission();if(cmd==='clock-mark')await markClock(b.dataset.action);if(cmd==='part-undo')confirmPartUndo(id,b.dataset.partGroup);if(cmd==='bi-csv')biCSV();});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-go],[data-cmd]');if(!b)return;if(b.dataset.go){go(b.dataset.go);return}const {cmd,group:g,id,nr}=b.dataset;if(isCEO()&&!['print','executive','close','view-exec-channel'].includes(cmd))return;if(cmd==='executive')await generateExecutive();if(cmd==='view-exec-channel')viewExecChannel();if(cmd==='channel-new')openChannel();if(cmd==='channel-status')updateChannelStatus(id);if(cmd==='new')openForm(g);if(cmd==='detail')openDetails(g,id);if(cmd==='record-delete')openDeleteRecord(g,id);if(cmd==='edit'){const x=findRecord(g,id);if(x)openForm(g,{},x);else notify('Registro indisponível.');}if(cmd==='status')openStatus(g,id);if(cmd==='close')dialog.close();if(cmd==='report')go('reports');if(cmd==='print'&&isGeneral()&&page==='reports')window.print();if(cmd==='survey')openSurvey();if(cmd==='psych-single')singlePsych();if(cmd==='chat')openChat();if(cmd==='ask-nr'){openChat();sendChat('O que é a NR-'+nr+'?')}if(cmd==='reset')resetDemo();if(cmd==='confirm-reset'&&isSST()&&!sharedMode){if(await persist(()=>{data=emptyData()})){dialog.close();render();notify('Todos os registros locais foram zerados.')}}if(cmd==='qr'&&isSST())qrDialog(b.dataset.sector);if(cmd==='game-start')startGame();if(cmd==='game-answer')answerGame(Number(b.dataset.answer));if(cmd==='game-next')nextGame();if(cmd==='game-reset')resetGame();if(cmd==='game-read'&&page==='game')speakMissionQuestion();if(cmd==='game-read-feedback'&&page==='game')speakMissionFeedback();if(cmd==='game-stop-voice')stopNarration('game');if(cmd==='part-alias')openPartAlias();if(cmd==='part-refresh'){await refreshParticipation();render()}if(cmd==='game-publish')await publishMission();if(cmd==='clock-mark')await markClock(b.dataset.action);if(cmd==='part-undo')confirmPartUndo(id,b.dataset.partGroup);if(cmd==='bi-csv')biCSV();});
 document.addEventListener('input',e=>{if(e.target.id==='search-list'){search=e.target.value;const d=document.createElement('div');d.innerHTML=groupPage(page);$('#record-table').innerHTML=d.querySelector('#record-table').innerHTML}if(e.target.id==='nr-search'){search=e.target.value;$('#nr-cards').innerHTML=nrCards()}});
 document.addEventListener('change',e=>{if(e.target.id==='filter-list'){filter=e.target.value;const d=document.createElement('div');d.innerHTML=groupPage(page);$('#record-table').innerHTML=d.querySelector('#record-table').innerHTML}});
 let chatHistory=load('sstConectaChat_v6',[]);if(!Array.isArray(chatHistory))chatHistory=[];
@@ -1949,14 +1956,14 @@ function renderChat(){
  $('#chat-toggle-ai').textContent=aiEnabled?'Desativar IA':'Configurar IA';
  const messages=$('#chat-messages');messages.replaceChildren();
  const list=chatHistory.length?chatHistory:[{role:'assistant',text:'Olá! Sou o SST Assistente, seu técnico virtual de Segurança e Saúde no Trabalho. Sou um assistente educacional, não um profissional humano. Consulte qualquer NR de 1 a 38: objetivo, principais temas, exemplo e fonte oficial. Para perguntas abertas e detalhes dos itens vigentes, ative a IA online.',sources:[]}];
- list.forEach(m=>{const el=document.createElement('div');el.className='message '+(m.role==='user'?'user':'assistant');const label=document.createElement('small');label.className=m.role==='user'?'':'assistant-signature';label.textContent=m.role==='user'?'Você':m.mode==='ai'?'Técnico virtual · IA':'Técnico virtual · Biblioteca';el.append(label,document.createTextNode(m.text));for(const s of m.sources||[]){try{const u=new URL(s.url);if(u.protocol!=='https:'||!(u.hostname==='gov.br'||u.hostname.endsWith('.gov.br')))continue;const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener';a.textContent=s.title||u.hostname;el.append(a)}catch{}}messages.append(el)});
+ list.forEach(m=>{const el=document.createElement('div');el.className='message '+(m.role==='user'?'user':'assistant');const label=document.createElement('small');label.className=m.role==='user'?'':'assistant-signature';label.textContent=m.role==='user'?'Você':m.mode==='ai'?'Técnico virtual · IA':'Técnico virtual · Biblioteca';el.append(label,document.createTextNode(m.text));for(const s of m.sources||[]){try{const u=new URL(s.url);if(u.protocol!=='https:'||!(u.hostname==='gov.br'||u.hostname.endsWith('.gov.br')))continue;const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener';a.textContent=s.title||u.hostname;el.append(a)}catch{}}if(m.role==='assistant'&&voiceEnabled){const read=document.createElement('button');read.type='button';read.className='secondary read-response';read.textContent='🔊 Ouvir resposta';read.setAttribute?.('aria-label','Ouvir esta resposta do SST Assistente');read.onclick=()=>readChatResponse(m);el.append(read)}messages.append(el)});
  if(aiBusy){let div=document.createElement('div');div.className='message';div.textContent='Consultando fontes oficiais...';messages.append(div)}messages.scrollTop=messages.scrollHeight;$('#chat-form button').disabled=aiBusy;$('#chat-form input').disabled=aiBusy
 }
-function openChat(){if(!user||isCEO())return;if(sharedMode&&aiCode==='')aiCode=sharedCode;$('#chat').hidden=false;$('#chat-launch').hidden=true;renderChat();$('#chat-form input').focus()}
-$('#chat-launch').onclick=openChat;$('#close-chat').onclick=()=>{$('#chat').hidden=true;$('#chat-launch').hidden=isCEO()||!user};
-$('#chat-clear').onclick=()=>{if(aiBusy)return;chatHistory=[];saveChat();renderChat()};
+function openChat(){if(!user||isCEO())return;stopNarration();if(sharedMode&&aiCode==='')aiCode=sharedCode;$('#chat').hidden=false;$('#chat-launch').hidden=true;renderChat();$('#chat-form input').focus();if(!chatHistory.length)speakNavigation('SST Assistente. Faça uma pergunta sobre as normas regulamentadoras.')}
+$('#chat-launch').onclick=openChat;$('#close-chat').onclick=()=>{stopNarration('chat');$('#chat').hidden=true;$('#chat-launch').hidden=isCEO()||!user};
+$('#chat-clear').onclick=()=>{if(aiBusy)return;stopNarration('chat');chatHistory=[];saveChat();renderChat()};
 $('#chat-toggle-ai').onclick=()=>{if(aiBusy)return;if(aiEnabled){aiEnabled=false;aiCode='';renderChat();return}if(sharedMode&&user.role!=='Colaborador'){aiEnabled=true;aiCode=sharedCode;renderChat();return}showDialog('Ativar pesquisa com IA',notice('Opcional: configure a função Netlify e as variáveis de ambiente conforme o manual. Para colaborador sem PIN ou acesso local, o administrador fornece um código exclusivo da IA online (não é necessário para usar o aplicativo). As perguntas são enviadas à API externa; não inclua dados pessoais, médicos nem da empresa.')+'<form id="ai-settings" class="list"><label>Código de acesso da demonstração<input name="code" required type="password" autocomplete="off" maxlength="160"></label><button class="primary">Ativar modo IA</button></form>');$('#ai-settings').onsubmit=e=>{e.preventDefault();aiCode=new FormData(e.target).get('code');aiEnabled=true;dialog.close();renderChat();notify('Modo IA selecionado. A conexão será testada na primeira pergunta.')}};
-async function sendChat(q){if(!user||isCEO())return;q=String(q).trim();if(!q||aiBusy||q.length>1500)return;chatHistory.push({role:'user',text:q});saveChat();let response,mode='local';if(aiEnabled){aiBusy=true;renderChat();try{const res=await fetch('/.netlify/functions/assistente',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,code:aiCode,role:user.role,context:chatHistory.slice(-7,-1).map(({role,text})=>({role,text:String(text).slice(0,1800)}))}),signal:AbortSignal.timeout(55000)});if(!res.ok)throw new Error(res.status===401?'Código de acesso inválido.':res.status===429?'Limite temporário de consultas atingido.':'IA não disponível ou não configurada.');const json=await res.json();if(!json.answer)throw new Error('Resposta indisponível.');if(json.verified===false){response={...answerLocal(q,chatHistory.slice(0,-1)),text:json.answer+'\n\nBiblioteca local:\n'+answerLocal(q,chatHistory.slice(0,-1)).text};mode='local'}else{response={text:json.answer,sources:json.sources||[]};mode='ai'}}catch(err){response={...answerLocal(q,chatHistory.slice(0,-1)),text:(err.message||'Falha na consulta.')+'\n\nResposta alternativa da biblioteca:\n'+answerLocal(q,chatHistory.slice(0,-1)).text};}finally{aiBusy=false}}else response=answerLocal(q,chatHistory.slice(0,-1));chatHistory.push({role:'assistant',mode,...response});saveChat();renderChat()}
+async function sendChat(q){if(!user||isCEO())return;q=String(q).trim();if(!q||aiBusy||q.length>1500)return;stopNarration();chatHistory.push({role:'user',text:q});saveChat();let response,mode='local';if(aiEnabled){aiBusy=true;renderChat();try{const res=await fetch('/.netlify/functions/assistente',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,code:aiCode,role:user.role,context:chatHistory.slice(-7,-1).map(({role,text})=>({role,text:String(text).slice(0,1800)}))}),signal:AbortSignal.timeout(55000)});if(!res.ok)throw new Error(res.status===401?'Código de acesso inválido.':res.status===429?'Limite temporário de consultas atingido.':'IA não disponível ou não configurada.');const json=await res.json();if(!json.answer)throw new Error('Resposta indisponível.');if(json.verified===false){response={...answerLocal(q,chatHistory.slice(0,-1)),text:json.answer+'\n\nBiblioteca local:\n'+answerLocal(q,chatHistory.slice(0,-1)).text};mode='local'}else{response={text:json.answer,sources:json.sources||[]};mode='ai'}}catch(err){response={...answerLocal(q,chatHistory.slice(0,-1)),text:(err.message||'Falha na consulta.')+'\n\nResposta alternativa da biblioteca:\n'+answerLocal(q,chatHistory.slice(0,-1)).text};}finally{aiBusy=false}}else response=answerLocal(q,chatHistory.slice(0,-1));const message={role:'assistant',mode,...response};chatHistory.push(message);saveChat();renderChat();if(!$('#chat').hidden)readChatResponse(message)}
 $('#chat-form').onsubmit=e=>{e.preventDefault();const q=e.target.question.value;e.target.reset();sendChat(q)};$('#chat-suggestions').onclick=e=>{if(e.target.dataset.q)sendChat(e.target.dataset.q)};
 
 
@@ -2244,25 +2251,31 @@ const GAME_BANK=[
 const GAME_SIZE=10;
 let gameState=null;
 function shuffled(items){const list=items.slice();for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list}
-function speakMissionQuestion(){const q=gameState?.round[gameState.index];if(q)speakNavigation('Questão '+(gameState.index+1)+' de 10. '+q.title+'. '+q.q)}
+function speakMissionQuestion(prefix=''){
+ const q=gameState?.round[gameState.index];if(!q||gameState.finished)return;
+ const options=q.options.map((opt,i)=>'Alternativa '+String.fromCharCode(65+i)+'. '+opt.text).join(' ');
+ speakNarrative(prefix+'Questão '+(gameState.index+1)+' de '+gameState.round.length+'. '+q.title+'. '+q.scene+' '+q.q+' '+options,'game');
+}
+function speakMissionFeedback(){const q=gameState?.round[gameState.index],a=gameState?.answers[gameState.index];if(q&&a)speakNarrative((a.correct?'Resposta correta. ':'Resposta incorreta. ')+q.why+'. Tema relacionado: NR '+q.nr+'.','game')}
+
 function startGame(){
  if(!allowed('game'))return;
  gameState={id:uid(),published:false,publishing:false,round:shuffled(GAME_BANK.map((q,bankIndex)=>({...q,bankIndex}))).slice(0,GAME_SIZE).map(q=>({...q,options:shuffled(q.answers.map((text,i)=>({text,isCorrect:i===q.correct,originalIndex:i})))})),index:0,answers:[],score:0,streak:0,best:0,finished:false};
- go('game');speakMissionQuestion();
+ go('game');
 }
 function answerGame(i){
  if(!allowed('game')||page!=='game'||!gameState||gameState.finished||gameState.answers.length!==gameState.index)return;
  const q=gameState.round[gameState.index];if(!Number.isInteger(i)||!q.options[i])return;
  const good=q.options[i].isCorrect;gameState.answers.push({index:i,correct:good});
  if(good){gameState.score+=100;gameState.streak++;gameState.best=Math.max(gameState.best,gameState.streak)}else gameState.streak=0;
- render();$('#content').focus({preventScroll:true});speakNavigation((good?'Resposta correta. ':'Resposta incorreta. ')+q.why);
+ render();$('#content').focus({preventScroll:true});speakMissionFeedback();
 }
 function nextGame(){
  if(!allowed('game')||page!=='game'||!gameState||gameState.finished||gameState.answers.length!==gameState.index+1)return;
  if(gameState.index===gameState.round.length-1)gameState.finished=true;else gameState.index++;
  render();$('#content').focus({preventScroll:true});if(gameState.finished)speakNavigation('Missão concluída. '+gameState.score+' pontos. Você pode publicar no ranking.');else speakMissionQuestion();
 }
-function resetGame(){if(!allowed('game')||page!=='game')return;gameState=null;render()}
+function resetGame(){if(!allowed('game')||page!=='game')return;stopNarration('game');gameState=null;render()}
 function gamePage(){
  if(!allowed('game'))return '';
  const h=heading('Missão SST','Aprenda prevenção tomando decisões em situações fictícias.');
@@ -2275,12 +2288,12 @@ function gamePage(){
  }
  const q=g.round[g.index],ans=g.answers[g.index],done=!!ans;
  const choices=q.options.map((opt,i)=>'<button class="game-choice '+(done?(opt.isCorrect?'correct':ans.index===i?'incorrect':''):'')+'" data-cmd="game-answer" data-answer="'+i+'" '+(done?'disabled':'')+'><span>'+String.fromCharCode(65+i)+'</span><b>'+esc(opt.text)+'</b>'+(done&&opt.isCorrect?'<em>✓</em>':done&&ans.index===i?'<em>✕</em>':'')+'</button>').join('');
- return h+'<div class="game-hud"><div><span>Progresso</span><strong>'+g.answers.length+' / '+g.round.length+'</strong></div><div><span>Pontuação</span><strong>'+g.score+'</strong></div><div><span>Sequência</span><strong>'+g.streak+'</strong></div></div><div class="game-track" role="progressbar" aria-label="Progresso da missão" aria-valuemin="0" aria-valuemax="'+g.round.length+'" aria-valuenow="'+g.answers.length+'"><i style="width:'+g.answers.length/g.round.length*100+'%"></i></div><section class="game-card"><div class="game-scene"><span class="game-scene-icon">'+q.icon+'</span><div><span class="game-kicker">'+esc(q.theme)+' · Situação '+(g.index+1)+'</span><h2>'+esc(q.title)+'</h2><p>'+esc(q.scene)+'</p></div></div><h3>'+esc(q.q)+'</h3><div class="game-choices">'+choices+'</div>'+(done?'<div class="game-feedback '+(ans.correct?'game-good':'game-wrong')+'" role="status"><strong>'+(ans.correct?'✓ Resposta correta! +100 pontos':'✕ Vamos aprender com essa decisão')+'</strong><p>'+esc(q.why)+'</p><small>Tema relacionado: NR-'+q.nr+' · <a href="'+NORMAS_OFICIAIS+'" target="_blank" rel="noopener">fonte oficial</a></small></div><div class="game-next">'+button(g.index===g.round.length-1?'Ver resultado':'Próxima situação →','game-next')+'</div>':'')+'</section>'+foot;
+ return h+'<div class="game-hud"><div><span>Progresso</span><strong>'+g.answers.length+' / '+g.round.length+'</strong></div><div><span>Pontuação</span><strong>'+g.score+'</strong></div><div><span>Sequência</span><strong>'+g.streak+'</strong></div></div><div class="game-track" role="progressbar" aria-label="Progresso da missão" aria-valuemin="0" aria-valuemax="'+g.round.length+'" aria-valuenow="'+g.answers.length+'"><i style="width:'+g.answers.length/g.round.length*100+'%"></i></div><section class="game-card"><div class="game-scene"><span class="game-scene-icon">'+q.icon+'</span><div><span class="game-kicker">'+esc(q.theme)+' · Situação '+(g.index+1)+'</span><h2>'+esc(q.title)+'</h2><p>'+esc(q.scene)+'</p></div></div><h3>'+esc(q.q)+'</h3>'+(voiceEnabled?'<div class="voice-actions">'+button('🔊 Ouvir pergunta novamente','game-read','','secondary')+(done?' '+button('Ouvir explicação','game-read-feedback','','secondary'):'')+' '+button('Parar leitura','game-stop-voice','','secondary')+'</div>':'')+'<div class="game-choices">'+choices+'</div>'+(done?'<div class="game-feedback '+(ans.correct?'game-good':'game-wrong')+'" role="status"><strong>'+(ans.correct?'✓ Resposta correta! +100 pontos':'✕ Vamos aprender com essa decisão')+'</strong><p>'+esc(q.why)+'</p><small>Tema relacionado: NR-'+q.nr+' · <a href="'+NORMAS_OFICIAIS+'" target="_blank" rel="noopener">fonte oficial</a></small></div><div class="game-next">'+button(g.index===g.round.length-1?'Ver resultado':'Próxima situação →','game-next')+'</div>':'')+'</section>'+foot;
 }
 
 // Local and shared participant identity. This is a demo device key, not employee authentication.
 const PART_LOCAL_KEY='sstConectaParticipation_v1';
-let partView=null,partBusy=false,partError='',partEpoch=0,partIdentity=null,clockTicker=null;
+let partView=null,partBusy=false,partError='',partEpoch=0,partIdentity=null,clockTicker=null,partTransport=null;
 const partTime=t=>new Date(t).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'medium'});
 const partClockTime=t=>new Date(t).toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 function getPartIdentity(){
@@ -2295,7 +2308,7 @@ function getPartIdentity(){
  return partIdentity;
 }
 function resetParticipation(){
- partEpoch++;partIdentity=null;partView=null;partError='';partBusy=false;stopClockTicker();
+ partEpoch++;partTransport=null;partIdentity=null;partView=null;partError='';partBusy=false;stopClockTicker();
 }
 function stopClockTicker(){if(clockTicker){clearInterval(clockTicker);clockTicker=null}}
 function updateClockTicker(){
@@ -2308,13 +2321,41 @@ function updateClockTicker(){
 function partLocalState(){const v=load(PART_LOCAL_KEY,null);return v&&Array.isArray(v.scores)&&Array.isArray(v.marks)?v:emptyParticipation()}
 function localPartRead(){const identity=getPartIdentity();return participationView(partLocalState(),identity.token,user.role)}
 function partViewSignature(v){if(!v)return '';const {now,...rest}=v;return JSON.stringify(rest)}
+// Detect backend version via a read-only handshake. Never retry a write on another route.
+const PART_DEPLOY_ERROR='O servidor de ponto e ranking ainda não está atualizado. Publique participacao.mjs em netlify/functions e os arquivos da atualização em netlify/lib. Depois recarregue a página.';
+async function partHttp(route,operation,payload={}){
+ const r=await fetch('/.netlify/functions/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({operation,role:user?.role,code:sharedCode,...payload}),signal:AbortSignal.timeout(20000)});
+ let j;try{j=await r.json()}catch{throw Object.assign(Error(PART_DEPLOY_ERROR),{missing:true,status:r.status})}
+ if(!r.ok){
+  const missing=[404,405].includes(r.status)||(r.status===400&&/opera[cç][aã]o inv[aá]lida/i.test(j.error||''));
+  throw Object.assign(Error(missing?PART_DEPLOY_ERROR:j.error||'Não foi possível sincronizar ponto e ranking.'),{missing,status:r.status});
+ }
+ if(!j.participation||!Array.isArray(j.participation.myMarks)||!Array.isArray(j.participation.ranking))throw Object.assign(Error(PART_DEPLOY_ERROR),{missing:true});
+ return j;
+}
+async function partCall(operation,payload={}){
+ if(!partTransport){
+  const probe={actorToken:payload.actorToken};
+  let found;
+  try{found=await partHttp('participacao','part-read',probe);partTransport='participacao'}
+  catch(e){
+   if(!e.missing)throw e;
+   // Prior compatible deployment used the registros function. Only probe by reading.
+   try{found=await partHttp('registros','part-read',probe);partTransport='registros'}
+   catch(old){if(old.missing)throw Error(PART_DEPLOY_ERROR);throw old}
+  }
+  if(operation==='part-read')return found;
+ }
+ try{return await partHttp(partTransport,operation,payload)}
+ catch(e){if(e.missing)partTransport=null;throw e}
+}
 async function refreshParticipation(){
  if(!user||isCEO()||!['game','clock'].includes(page)||partBusy||dialog.open||document.hidden)return;
  const epoch=partEpoch;
  try{
   const identity=getPartIdentity();
   if(!sharedMode){partView=localPartRead();partError='';return}
-  partBusy=true;const j=await sharedCall('part-read',{actorToken:identity.token});
+  partBusy=true;const j=await partCall('part-read',{actorToken:identity.token});
   if(epoch!==partEpoch)return;
   const changed=partViewSignature(partView)!==partViewSignature(j.participation)||!!partError;
   partView=j.participation;partError='';
@@ -2334,7 +2375,7 @@ async function submitParticipation(operation,payload){
  partBusy=true;
  try{
   let view;
-  if(sharedMode)view=(await sharedCall(operation,body)).participation;
+  if(sharedMode)view=(await partCall(operation,body)).participation;
   else{
    const next=mutateParticipation(partLocalState(),identity.token,user.role,body,Date.now());
    localStorage.setItem(PART_LOCAL_KEY,JSON.stringify(next));
@@ -2400,43 +2441,98 @@ function confirmPartUndo(id,group){
 
 const A11Y_VOICE_KEY='sstConectaVoiceEnabled_v1';
 let voiceEnabled=load(A11Y_VOICE_KEY,false)===true;
+let speechEpoch=0,speechChannel='',speechReading=false;
 const voiceSupported=()=>typeof window.speechSynthesis?.speak==='function'&&typeof globalThis.SpeechSynthesisUtterance==='function';
-function speakNavigation(text){
- if(!voiceEnabled||!voiceSupported()||!text)return;
- try{
-  const synth=window.speechSynthesis,u=new SpeechSynthesisUtterance(String(text).slice(0,250));
-  u.lang='pt-BR';u.rate=.95;
-  const voices=synth.getVoices?.()||[],br=voices.find(v=>v.lang.toLowerCase()==='pt-br')||voices.find(v=>v.lang.toLowerCase().startsWith('pt'));
-  if(br)u.voice=br;synth.cancel();synth.speak(u);
- }catch{}
+function speechText(text){
+ return String(text??'').replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g,'$1')
+  .replace(/https?:\/\/[^\s]+/g,' link da fonte ')
+  .replace(/\*\*|__|```|`/g,'').replace(/^\s*(?:#{1,6}|[>*-])\s+/gm,'')
+  .replace(/\bNR\s*[-–]\s*(\d+)/gi,'NR $1').replace(/\s+/g,' ').trim();
 }
+function speechChunks(text,max=180){
+ const result=[];let rest=speechText(text);
+ while(rest.length>max){
+  const head=rest.slice(0,max+1);
+  let split=Math.max(head.lastIndexOf('. ')+1,head.lastIndexOf('? ')+1,head.lastIndexOf('! ')+1,head.lastIndexOf('; ')+1);
+  if(split<max*.45)split=head.lastIndexOf(' ');
+  if(split<1)split=max;
+  result.push(rest.slice(0,split).trim());rest=rest.slice(split).trim();
+ }
+ if(rest)result.push(rest);return result;
+}
+function stopNarration(channel){
+ if(channel&&speechChannel!==channel)return;
+ speechEpoch++;speechReading=false;speechChannel='';
+ try{window.speechSynthesis?.cancel?.()}catch{}
+}
+function speakNarrative(text,channel='navigation'){
+ if(!voiceEnabled||!voiceSupported()||!text)return false;
+ const chunks=speechChunks(text);if(!chunks.length)return false;
+ stopNarration();
+ const epoch=speechEpoch,synth=window.speechSynthesis;
+ const voices=synth.getVoices?.()||[],br=voices.find(v=>String(v.lang).toLowerCase()==='pt-br')||voices.find(v=>String(v.lang).toLowerCase().startsWith('pt'));
+ speechChannel=channel;speechReading=channel==='game'||channel==='chat';
+ let index=0;
+ function next(){
+  if(epoch!==speechEpoch||!voiceEnabled)return;
+  if(index>=chunks.length){speechReading=false;speechChannel='';return}
+  try{
+   const u=new SpeechSynthesisUtterance(chunks[index++]);
+   u.lang='pt-BR';u.rate=.95;if(br)u.voice=br;
+   u.onend=next;
+   u.onerror=()=>{if(epoch===speechEpoch){speechReading=false;speechChannel=''}};
+   synth.speak(u);
+  }catch{if(epoch===speechEpoch){speechReading=false;speechChannel=''}}
+ }
+ next();return true;
+}
+function speakNavigation(text){return speakNarrative(text,'navigation')}
 function voiceButtons(){
- for(const id of ['#voice-login','#voice-header']){
+ for(const id of ['#voice-login','#voice-header','#voice-chat']){
   const b=$(id);if(!b)continue;
   b.textContent=voiceEnabled?'🔊 Narração: ligada':'🔈 Narração: desligada';
   b.setAttribute?.('aria-pressed',String(voiceEnabled));
   b.setAttribute?.('aria-label',voiceEnabled?'Desativar narração por voz':'Ativar narração por voz');
  }
+ const stop=$('#chat-stop-voice');if(stop)stop.hidden=!voiceEnabled;
 }
 function toggleVoice(){
  if(!voiceEnabled&&!voiceSupported()){notify('Este navegador não oferece narração por voz. Você ainda pode usar o leitor de tela do dispositivo.');return}
  voiceEnabled=!voiceEnabled;
  try{localStorage.setItem(A11Y_VOICE_KEY,JSON.stringify(voiceEnabled))}catch{}
  voiceButtons();
- if(voiceEnabled)speakNavigation('Narração por voz ativada. '+(user?'Você está na aba '+($('#breadcrumb')?.textContent||''):'Tela de acesso do SST Conecta.'));
- else window.speechSynthesis?.cancel?.();
+ const chatOpen=user&&!isCEO()&&!$('#chat').hidden;
+ if(chatOpen)renderChat();
+ if(user&&page==='game')render();
+ if(!voiceEnabled){stopNarration();return}
+ if(chatOpen){
+  const last=chatHistory.slice().reverse().find(x=>x.role==='assistant');
+  if(last){readChatResponse(last);return}
+ }
+ if(user&&page==='game'&&gameState&&!gameState.finished){speakMissionQuestion('Narração por voz ativada. ');return}
+ speakNavigation('Narração por voz ativada. '+(user?'Você está na aba '+($('#breadcrumb')?.textContent||''):'Tela de acesso do SST Conecta.'));
 }
 function announcePage(){
  const n=navs.find(x=>x[0]===page);
- if(n)speakNavigation('Você está na aba '+(page==='reports'&&isCEO()?'Relatório estratégico':n[2])+'.');
+ if(!n)return;
+ const label='Você está na aba '+(page==='reports'&&isCEO()?'Relatório estratégico':n[2])+'. ';
+ if(page==='game'&&gameState&&!gameState.finished)speakMissionQuestion(label);
+ else speakNavigation(label);
+}
+function readChatResponse(message){
+ if(!message||message.role!=='assistant')return;
+ const titles=(message.sources||[]).map(x=>x.title).filter(Boolean);
+ speakNarrative('Resposta do SST Assistente. '+message.text+(titles.length?' Fontes consultadas: '+titles.join('. '):''),'chat');
 }
 function initAccessibility(){
  voiceButtons();
- $('#voice-login').onclick=toggleVoice;$('#voice-header').onclick=toggleVoice;
+ $('#voice-login').onclick=toggleVoice;$('#voice-header').onclick=toggleVoice;$('#voice-chat').onclick=toggleVoice;
+ $('#chat-stop-voice').onclick=()=>stopNarration('chat');
  document.addEventListener('focusin',e=>{
-  if(!voiceEnabled)return;
+  // Keep a multi-part question/answer readable without cutting it at every focus change.
+  if(!voiceEnabled||speechReading)return;
   const t=e.target,tag=t?.tagName?.toLowerCase();
-  if(!tag||!['button','input','select','textarea','a'].includes(tag)||t.id==='voice-login'||t.id==='voice-header')return;
+  if(!tag||!['button','input','select','textarea','a'].includes(tag)||['voice-login','voice-header','voice-chat','chat-stop-voice'].includes(t.id))return;
   const label=t.getAttribute?.('aria-label')||t.labels?.[0]?.textContent||(['button','a'].includes(tag)?t.textContent:'');
   if(label)speakNavigation(label.trim().replace(/\s+/g,' ').slice(0,160));
  });
